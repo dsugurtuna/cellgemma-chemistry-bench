@@ -1,0 +1,447 @@
+{
+  "n_runs": 58,
+  "n_conditions": 29,
+  "baseline_keap1_ranks": {
+    "FTH1": 33,
+    "FTL": 70,
+    "TXNRD1": 126,
+    "SQSTM1": 411,
+    "AKR1C2": 484,
+    "NFE2L2": 585,
+    "MDM2": 44,
+    "KEAP1": 8575
+  },
+  "name_blinding": [
+    {
+      "comparison": "Costunolide vs Compound X1",
+      "res_cosine": 0.8845,
+      "signed_jaccard": 0.7912,
+      "seed_cos_a": 0.821,
+      "seed_cos_b": 0.7774
+    },
+    {
+      "comparison": "Dihydrocostunolide vs Compound X2",
+      "res_cosine": 0.8503,
+      "signed_jaccard": 0.6044,
+      "seed_cos_a": 0.7711,
+      "seed_cos_b": 0.5764
+    },
+    {
+      "comparison": "Dehydrocostus lactone vs Compound X3",
+      "res_cosine": 0.8543,
+      "signed_jaccard": 0.4191,
+      "seed_cos_a": 0.7477,
+      "seed_cos_b": 0.7617
+    },
+    {
+      "comparison": "Blinded X1 (Cost) vs Blinded X2 (+2H)",
+      "res_cosine": 0.3293,
+      "signed_jaccard": 0.2506,
+      "seed_cos_a": 0.7774,
+      "seed_cos_b": 0.5764
+    }
+  ],
+  "matched_molecular_pairs": [
+    {
+      "pair": "Costunolide vs Dihydrocostunolide (tahoe)",
+      "res_cosine": 0.3822,
+      "signed_jaccard": 0.318,
+      "seed_cos_on": 0.821,
+      "seed_cos_off": 0.7711
+    },
+    {
+      "pair": "Costunolide vs Dihydrocostunolide (sciplex)",
+      "res_cosine": 0.3962,
+      "signed_jaccard": 0.2744,
+      "seed_cos_on": 0.8518,
+      "seed_cos_off": 0.8233
+    },
+    {
+      "pair": "Dehydrocostus lactone vs Mokko lactone (tahoe)",
+      "res_cosine": 0.1808,
+      "signed_jaccard": 0.095,
+      "seed_cos_on": 0.7477,
+      "seed_cos_off": 0.8
+    },
+    {
+      "pair": "Parthenolide vs Dihydroparthenolide (tahoe)",
+      "res_cosine": 0.2265,
+      "signed_jaccard": 0.0773,
+      "seed_cos_on": 0.7686,
+      "seed_cos_off": 0.8574
+    }
+  ],
+  "pathway_routing_audit": [
+    {
+      "condition": "tahoe:Nutlin-3a",
+      "p53_canonical_up_of_12": 1,
+      "mdm2_up_ranks": [],
+      "cos_vs_bardoxolone": 0.3306,
+      "cos_vs_nutlin3a": 1.0,
+      "cos_vs_dmso": -0.1369,
+      "seed0_top5_up": [
+        "HSP90AA1",
+        "KRT7",
+        "KRT18",
+        "FTL",
+        "PTMA"
+      ]
+    },
+    {
+      "condition": "tahoe:Bardoxolone methyl",
+      "p53_canonical_up_of_12": 12,
+      "mdm2_up_ranks": [
+        1,
+        1
+      ],
+      "cos_vs_bardoxolone": 1.0,
+      "cos_vs_nutlin3a": 0.3306,
+      "cos_vs_dmso": 0.0034,
+      "seed0_top5_up": [
+        "MDM2",
+        "FDXR",
+        "RRM2B",
+        "SAT1",
+        "RPS19"
+      ]
+    },
+    {
+      "condition": "tahoe:Dihydroparthenolide",
+      "p53_canonical_up_of_12": 12,
+      "mdm2_up_ranks": [
+        1,
+        1
+      ],
+      "cos_vs_bardoxolone": 0.666,
+      "cos_vs_nutlin3a": 0.2926,
+      "cos_vs_dmso": 0.0848,
+      "seed0_top5_up": [
+        "MDM2",
+        "PPM1D",
+        "FDXR",
+        "DDB2",
+        "XPC"
+      ]
+    },
+    {
+      "condition": "tahoe:Parthenolide",
+      "p53_canonical_up_of_12": 2,
+      "mdm2_up_ranks": [],
+      "cos_vs_bardoxolone": 0.1502,
+      "cos_vs_nutlin3a": 0.2281,
+      "cos_vs_dmso": 0.2651,
+      "seed0_top5_up": [
+        "PLEC",
+        "MYH9",
+        "LTBP4",
+        "PFKFB3",
+        "CTBP2"
+      ]
+    },
+    {
+      "condition": "tahoe:Dihydrocostunolide",
+      "p53_canonical_up_of_12": 6,
+      "mdm2_up_ranks": [
+        1,
+        1
+      ],
+      "cos_vs_bardoxolone": 0.2369,
+      "cos_vs_nutlin3a": 0.1844,
+      "cos_vs_dmso": 0.2827,
+      "seed0_top5_up": [
+        "MDM2",
+        "LTBP4",
+        "FDXR",
+        "SAMD4A",
+        "MINK1"
+      ]
+    },
+    {
+      "condition": "tahoe:Compound_X2_DihydrocostunolideBlinded",
+      "p53_canonical_up_of_12": 8,
+      "mdm2_up_ranks": [
+        1
+      ],
+      "cos_vs_bardoxolone": 0.2877,
+      "cos_vs_nutlin3a": 0.2109,
+      "cos_vs_dmso": 0.2729,
+      "seed0_top5_up": [
+        "MDM2",
+        "FDXR",
+        "TNFRSF10B",
+        "COL7A1",
+        "CYFIP2"
+      ]
+    },
+    {
+      "condition": "sciplex:Dihydrocostunolide",
+      "p53_canonical_up_of_12": 6,
+      "mdm2_up_ranks": [
+        1
+      ],
+      "cos_vs_bardoxolone": 0.1492,
+      "cos_vs_nutlin3a": 0.0884,
+      "cos_vs_dmso": 0.3902,
+      "seed0_top5_up": [
+        "PFKFB3",
+        "LRP1",
+        "PLEC",
+        "LTBP4",
+        "EEF2"
+      ]
+    },
+    {
+      "condition": "tahoe:Costunolide",
+      "p53_canonical_up_of_12": 2,
+      "mdm2_up_ranks": [],
+      "cos_vs_bardoxolone": 0.1496,
+      "cos_vs_nutlin3a": 0.3435,
+      "cos_vs_dmso": 0.1862,
+      "seed0_top5_up": [
+        "PLEC",
+        "MYH9",
+        "PFKFB3",
+        "MSN",
+        "TNIP1"
+      ]
+    },
+    {
+      "condition": "tahoe:Dimethyl fumarate",
+      "p53_canonical_up_of_12": 0,
+      "mdm2_up_ranks": [],
+      "cos_vs_bardoxolone": -0.0271,
+      "cos_vs_nutlin3a": -0.2678,
+      "cos_vs_dmso": 0.4882,
+      "seed0_top5_up": [
+        "GPI",
+        "SPTBN1",
+        "SHB",
+        "PFKFB3",
+        "LRP1"
+      ]
+    },
+    {
+      "condition": "tahoe:Sulforaphane",
+      "p53_canonical_up_of_12": 1,
+      "mdm2_up_ranks": [],
+      "cos_vs_bardoxolone": 0.0855,
+      "cos_vs_nutlin3a": 0.4096,
+      "cos_vs_dmso": 0.1821,
+      "seed0_top5_up": [
+        "MT2A",
+        "VIM",
+        "AHNAK",
+        "PFKFB3",
+        "ACTG1"
+      ]
+    }
+  ],
+  "aliasing_and_inert_controls": [
+    {
+      "pair": "alpha-Hederin vs Digoxin (cardiac glycoside)",
+      "res_cosine": 0.7486
+    },
+    {
+      "pair": "alpha-Hederin vs Ouabain (cardiac glycoside)",
+      "res_cosine": 0.6095
+    },
+    {
+      "pair": "alpha-Hederin vs Hederagenin (own aglycone)",
+      "res_cosine": 0.0811
+    },
+    {
+      "pair": "Dehydrocostus lactone vs Oleanolic acid",
+      "res_cosine": 0.7386
+    },
+    {
+      "pair": "Dehydrocostus lactone vs Hederagenin",
+      "res_cosine": 0.7251
+    },
+    {
+      "pair": "Compound X3 (blinded DHE) vs Oleanolic acid",
+      "res_cosine": 0.7376
+    },
+    {
+      "pair": "Dehydrocostus lactone vs Costunolide",
+      "res_cosine": 0.1278
+    },
+    {
+      "pair": "alpha-Santonin vs Beta-Elemene (both inert)",
+      "res_cosine": 0.8612
+    },
+    {
+      "pair": "alpha-Santonin vs NVP-BHG712",
+      "res_cosine": 0.602
+    },
+    {
+      "pair": "Beta-Elemene vs NVP-BHG712",
+      "res_cosine": 0.6215
+    },
+    {
+      "pair": "alpha-Santonin vs Dimethyl sulfoxide",
+      "res_cosine": -0.0796
+    },
+    {
+      "pair": "Beta-Elemene vs Dimethyl sulfoxide",
+      "res_cosine": -0.0417
+    },
+    {
+      "pair": "Dimethyl fumarate (in-Tahoe) vs DMSO",
+      "res_cosine": 0.4882
+    }
+  ],
+  "decoy_ranked_wetlab": [
+    {
+      "dataset_id": "GSE186218_A549_Hederagenin",
+      "cell_line": "A549",
+      "matched_cell_line": true,
+      "n_all_genes": 12265,
+      "n_degs": 832,
+      "target_condition": "tahoe:Hederagenin",
+      "target_rank_of_28": 9,
+      "target_r_deg": 0.1325,
+      "target_r_all": 0.0948,
+      "target_rho_deg": 0.1116,
+      "target_res_r_deg": 0.0758,
+      "dmso_rank_of_28": 27,
+      "dmso_r_deg": 0.0529,
+      "mean_delta_rank_of_28": 11,
+      "mean_delta_r_deg": 0.1301,
+      "top1_candidate": "tahoe:Isoalantolactone",
+      "top1_r_deg": 0.1664
+    },
+    {
+      "dataset_id": "KOREMap_A549_Aucklandia_EtOH",
+      "cell_line": "A549",
+      "matched_cell_line": true,
+      "n_all_genes": 13251,
+      "n_degs": 200,
+      "target_condition": "tahoe:Dehydrocostus lactone",
+      "target_rank_of_28": 11,
+      "target_r_deg": 0.0099,
+      "target_r_all": -0.0068,
+      "target_rho_deg": 0.1963,
+      "target_res_r_deg": 0.0006,
+      "dmso_rank_of_28": 1,
+      "dmso_r_deg": 0.0962,
+      "mean_delta_rank_of_28": 10,
+      "mean_delta_r_deg": 0.0252,
+      "top1_candidate": "tahoe:Dimethyl sulfoxide",
+      "top1_r_deg": 0.0962
+    },
+    {
+      "dataset_id": "ITCM_MCF7_Costunolide",
+      "cell_line": "MCF-7",
+      "matched_cell_line": false,
+      "n_all_genes": 14346,
+      "n_degs": 1143,
+      "target_condition": "tahoe:Costunolide",
+      "target_rank_of_28": 14,
+      "target_r_deg": 0.0475,
+      "target_r_all": 0.0296,
+      "target_rho_deg": 0.1241,
+      "target_res_r_deg": 0.0236,
+      "dmso_rank_of_28": 28,
+      "dmso_r_deg": 0.0173,
+      "mean_delta_rank_of_28": 2,
+      "mean_delta_r_deg": 0.089,
+      "top1_candidate": "tahoe:Ouabain",
+      "top1_r_deg": 0.0893
+    },
+    {
+      "dataset_id": "ITCM_MCF7_Dehydrocostus_lactone",
+      "cell_line": "MCF-7",
+      "matched_cell_line": false,
+      "n_all_genes": 14438,
+      "n_degs": 4022,
+      "target_condition": "tahoe:Dehydrocostus lactone",
+      "target_rank_of_28": 28,
+      "target_r_deg": 0.0146,
+      "target_r_all": 0.0083,
+      "target_rho_deg": 0.1378,
+      "target_res_r_deg": -0.0388,
+      "dmso_rank_of_28": 16,
+      "dmso_r_deg": 0.0449,
+      "mean_delta_rank_of_28": 1,
+      "mean_delta_r_deg": 0.1291,
+      "top1_candidate": "baseline:tahoe_mean_delta_global",
+      "top1_r_deg": 0.1291
+    },
+    {
+      "dataset_id": "ITCM_MCF7_Alantolactone",
+      "cell_line": "MCF-7",
+      "matched_cell_line": false,
+      "n_all_genes": 14302,
+      "n_degs": 3566,
+      "target_condition": "tahoe:Alantolactone",
+      "target_rank_of_28": 20,
+      "target_r_deg": 0.0488,
+      "target_r_all": 0.025,
+      "target_rho_deg": 0.1041,
+      "target_res_r_deg": 0.0091,
+      "dmso_rank_of_28": 27,
+      "dmso_r_deg": 0.0349,
+      "mean_delta_rank_of_28": 1,
+      "mean_delta_r_deg": 0.1003,
+      "top1_candidate": "baseline:tahoe_mean_delta_global",
+      "top1_r_deg": 0.1003
+    },
+    {
+      "dataset_id": "ITCM_MCF7_Isoalantolactone",
+      "cell_line": "MCF-7",
+      "matched_cell_line": false,
+      "n_all_genes": 14513,
+      "n_degs": 2957,
+      "target_condition": "tahoe:Isoalantolactone",
+      "target_rank_of_28": 16,
+      "target_r_deg": 0.054,
+      "target_r_all": 0.015,
+      "target_rho_deg": 0.1099,
+      "target_res_r_deg": 0.0164,
+      "dmso_rank_of_28": 24,
+      "dmso_r_deg": 0.0346,
+      "mean_delta_rank_of_28": 1,
+      "mean_delta_r_deg": 0.1108,
+      "top1_candidate": "baseline:tahoe_mean_delta_global",
+      "top1_r_deg": 0.1108
+    },
+    {
+      "dataset_id": "ITCM_MCF7_Beta_Elemene",
+      "cell_line": "MCF-7",
+      "matched_cell_line": false,
+      "n_all_genes": 14420,
+      "n_degs": 200,
+      "target_condition": "tahoe:Beta-Elemene",
+      "target_rank_of_28": 6,
+      "target_r_deg": -0.0011,
+      "target_r_all": -0.0191,
+      "target_rho_deg": -0.0432,
+      "target_res_r_deg": 0.0533,
+      "dmso_rank_of_28": 27,
+      "dmso_r_deg": -0.1073,
+      "mean_delta_rank_of_28": 12,
+      "mean_delta_r_deg": -0.0558,
+      "top1_candidate": "tahoe:Oleanolic acid",
+      "top1_r_deg": 0.1427
+    },
+    {
+      "dataset_id": "CIGS_MDAMB231_Costunolide",
+      "cell_line": "MDA-MB-231",
+      "matched_cell_line": false,
+      "n_all_genes": 588,
+      "n_degs": 200,
+      "target_condition": "tahoe:Costunolide",
+      "target_rank_of_28": 13,
+      "target_r_deg": 0.0109,
+      "target_r_all": 0.0061,
+      "target_rho_deg": 0.0045,
+      "target_res_r_deg": 0.0017,
+      "dmso_rank_of_28": 20,
+      "dmso_r_deg": -0.0077,
+      "mean_delta_rank_of_28": 8,
+      "mean_delta_r_deg": 0.0302,
+      "top1_candidate": "tahoe:Compound_X3_DHEBlinded",
+      "top1_r_deg": 0.1213
+    }
+  ]
+}
