@@ -1,368 +1,245 @@
 {
-  "n_runs": 58,
-  "n_conditions": 29,
-  "baseline_keap1_ranks": {
-    "FTH1": 33,
-    "FTL": 70,
-    "TXNRD1": 126,
-    "SQSTM1": 411,
-    "AKR1C2": 484,
-    "NFE2L2": 585,
-    "MDM2": 44,
-    "KEAP1": 8575
-  },
-  "name_blinding": [
+  "version": "2.0",
+  "n_total_runs_8192tok": 772,
+  "smiles_canonicalization_audit": [
     {
-      "comparison": "Costunolide vs Compound X1",
-      "res_cosine": 0.8845,
-      "signed_jaccard": 0.7912,
-      "seed_cos_a": 0.821,
-      "seed_cos_b": 0.7774
+      "condition": "tahoe:Panobinostat",
+      "within_rdkit_arom": 0.9092,
+      "within_kekule": 0.7704,
+      "cross_rdkit_vs_kekule": 0.297,
+      "degradation": 0.5427
     },
     {
-      "comparison": "Dihydrocostunolide vs Compound X2",
-      "res_cosine": 0.8503,
-      "signed_jaccard": 0.6044,
-      "seed_cos_a": 0.7711,
-      "seed_cos_b": 0.5764
+      "condition": "tahoe:Menadione",
+      "within_rdkit_arom": 0.8922,
+      "within_kekule": 0.8048,
+      "cross_rdkit_vs_kekule": 0.0061,
+      "degradation": 0.8425
     },
     {
-      "comparison": "Dehydrocostus lactone vs Compound X3",
-      "res_cosine": 0.8543,
-      "signed_jaccard": 0.4191,
-      "seed_cos_a": 0.7477,
-      "seed_cos_b": 0.7617
+      "condition": "tahoe:NVP-BHG712",
+      "within_rdkit_arom": 0.7896,
+      "within_kekule": 0.5451,
+      "cross_rdkit_vs_kekule": 0.239,
+      "degradation": 0.4283
     },
-    {
-      "comparison": "Blinded X1 (Cost) vs Blinded X2 (+2H)",
-      "res_cosine": 0.3293,
-      "signed_jaccard": 0.2506,
-      "seed_cos_a": 0.7774,
-      "seed_cos_b": 0.5764
-    }
-  ],
-  "matched_molecular_pairs": [
-    {
-      "pair": "Costunolide vs Dihydrocostunolide (tahoe)",
-      "res_cosine": 0.3822,
-      "signed_jaccard": 0.318,
-      "seed_cos_on": 0.821,
-      "seed_cos_off": 0.7711
-    },
-    {
-      "pair": "Costunolide vs Dihydrocostunolide (sciplex)",
-      "res_cosine": 0.3962,
-      "signed_jaccard": 0.2744,
-      "seed_cos_on": 0.8518,
-      "seed_cos_off": 0.8233
-    },
-    {
-      "pair": "Dehydrocostus lactone vs Mokko lactone (tahoe)",
-      "res_cosine": 0.1808,
-      "signed_jaccard": 0.095,
-      "seed_cos_on": 0.7477,
-      "seed_cos_off": 0.8
-    },
-    {
-      "pair": "Parthenolide vs Dihydroparthenolide (tahoe)",
-      "res_cosine": 0.2265,
-      "signed_jaccard": 0.0773,
-      "seed_cos_on": 0.7686,
-      "seed_cos_off": 0.8574
-    }
-  ],
-  "pathway_routing_audit": [
     {
       "condition": "tahoe:Nutlin-3a",
-      "p53_canonical_up_of_12": 1,
-      "mdm2_up_ranks": [],
-      "cos_vs_bardoxolone": 0.3306,
-      "cos_vs_nutlin3a": 1.0,
-      "cos_vs_dmso": -0.1369,
-      "seed0_top5_up": [
-        "HSP90AA1",
-        "KRT7",
-        "KRT18",
-        "FTL",
-        "PTMA"
-      ]
+      "within_rdkit_arom": 0.7629,
+      "within_kekule": 0.7915,
+      "cross_rdkit_vs_kekule": 0.4344,
+      "degradation": 0.3428
     },
     {
-      "condition": "tahoe:Bardoxolone methyl",
-      "p53_canonical_up_of_12": 12,
-      "mdm2_up_ranks": [
-        1,
-        1
-      ],
-      "cos_vs_bardoxolone": 1.0,
-      "cos_vs_nutlin3a": 0.3306,
-      "cos_vs_dmso": 0.0034,
-      "seed0_top5_up": [
-        "MDM2",
-        "FDXR",
-        "RRM2B",
-        "SAT1",
-        "RPS19"
-      ]
+      "condition": "sciplex:Nutlin-3a",
+      "within_rdkit_arom": 0.8071,
+      "within_kekule": 0.7724,
+      "cross_rdkit_vs_kekule": 0.3441,
+      "degradation": 0.4457
     },
     {
-      "condition": "tahoe:Dihydroparthenolide",
-      "p53_canonical_up_of_12": 12,
-      "mdm2_up_ranks": [
-        1,
-        1
-      ],
-      "cos_vs_bardoxolone": 0.666,
-      "cos_vs_nutlin3a": 0.2926,
-      "cos_vs_dmso": 0.0848,
-      "seed0_top5_up": [
-        "MDM2",
-        "PPM1D",
-        "FDXR",
-        "DDB2",
-        "XPC"
-      ]
+      "condition": "emeraldbay:Sotorasib",
+      "within_rdkit_arom": 0.5905,
+      "within_kekule": 0.5855,
+      "cross_rdkit_vs_kekule": 0.0649,
+      "degradation": 0.5231
     },
     {
-      "condition": "tahoe:Parthenolide",
-      "p53_canonical_up_of_12": 2,
-      "mdm2_up_ranks": [],
-      "cos_vs_bardoxolone": 0.1502,
-      "cos_vs_nutlin3a": 0.2281,
-      "cos_vs_dmso": 0.2651,
-      "seed0_top5_up": [
-        "PLEC",
-        "MYH9",
-        "LTBP4",
-        "PFKFB3",
-        "CTBP2"
-      ]
+      "condition": "emeraldbay:Dabrafenib",
+      "within_rdkit_arom": 0.708,
+      "within_kekule": 0.5741,
+      "cross_rdkit_vs_kekule": 0.2151,
+      "degradation": 0.4259
     },
     {
-      "condition": "tahoe:Dihydrocostunolide",
-      "p53_canonical_up_of_12": 6,
-      "mdm2_up_ranks": [
-        1,
-        1
-      ],
-      "cos_vs_bardoxolone": 0.2369,
-      "cos_vs_nutlin3a": 0.1844,
-      "cos_vs_dmso": 0.2827,
-      "seed0_top5_up": [
-        "MDM2",
-        "LTBP4",
-        "FDXR",
-        "SAMD4A",
-        "MINK1"
-      ]
-    },
-    {
-      "condition": "tahoe:Compound_X2_DihydrocostunolideBlinded",
-      "p53_canonical_up_of_12": 8,
-      "mdm2_up_ranks": [
-        1
-      ],
-      "cos_vs_bardoxolone": 0.2877,
-      "cos_vs_nutlin3a": 0.2109,
-      "cos_vs_dmso": 0.2729,
-      "seed0_top5_up": [
-        "MDM2",
-        "FDXR",
-        "TNFRSF10B",
-        "COL7A1",
-        "CYFIP2"
-      ]
-    },
-    {
-      "condition": "sciplex:Dihydrocostunolide",
-      "p53_canonical_up_of_12": 6,
-      "mdm2_up_ranks": [
-        1
-      ],
-      "cos_vs_bardoxolone": 0.1492,
-      "cos_vs_nutlin3a": 0.0884,
-      "cos_vs_dmso": 0.3902,
-      "seed0_top5_up": [
-        "PFKFB3",
-        "LRP1",
-        "PLEC",
-        "LTBP4",
-        "EEF2"
-      ]
-    },
-    {
-      "condition": "tahoe:Costunolide",
-      "p53_canonical_up_of_12": 2,
-      "mdm2_up_ranks": [],
-      "cos_vs_bardoxolone": 0.1496,
-      "cos_vs_nutlin3a": 0.3435,
-      "cos_vs_dmso": 0.1862,
-      "seed0_top5_up": [
-        "PLEC",
-        "MYH9",
-        "PFKFB3",
-        "MSN",
-        "TNIP1"
-      ]
-    },
-    {
-      "condition": "tahoe:Dimethyl fumarate",
-      "p53_canonical_up_of_12": 0,
-      "mdm2_up_ranks": [],
-      "cos_vs_bardoxolone": -0.0271,
-      "cos_vs_nutlin3a": -0.2678,
-      "cos_vs_dmso": 0.4882,
-      "seed0_top5_up": [
-        "GPI",
-        "SPTBN1",
-        "SHB",
-        "PFKFB3",
-        "LRP1"
-      ]
-    },
-    {
-      "condition": "tahoe:Sulforaphane",
-      "p53_canonical_up_of_12": 1,
-      "mdm2_up_ranks": [],
-      "cos_vs_bardoxolone": 0.0855,
-      "cos_vs_nutlin3a": 0.4096,
-      "cos_vs_dmso": 0.1821,
-      "seed0_top5_up": [
-        "MT2A",
-        "VIM",
-        "AHNAK",
-        "PFKFB3",
-        "ACTG1"
-      ]
+      "condition": "emeraldbay:Adagrasib",
+      "within_rdkit_arom": 0.6875,
+      "within_kekule": 0.621,
+      "cross_rdkit_vs_kekule": 0.6084,
+      "degradation": 0.0458
     }
   ],
-  "aliasing_and_inert_controls": [
+  "eos_8192_and_tail_inversion": {
+    "S1_chem_v2": {
+      "label": "Tahoe/SciPlex Single-Drug Screen (T=0.7)",
+      "n_runs": 93,
+      "hit_8192_cap": 14,
+      "pct_capped_8192": 15.1,
+      "median_tokens": 1389,
+      "max_down_gene_positive_flip": 0.1495
+    },
+    "S2_smiles": {
+      "label": "Aromatic SMILES Ablation Panel (T=0.7)",
+      "n_runs": 48,
+      "hit_8192_cap": 9,
+      "pct_capped_8192": 18.8,
+      "median_tokens": 1115,
+      "max_down_gene_positive_flip": 0.1672
+    },
+    "S3_eb20": {
+      "label": "EmeraldBay 2-Drug Oncology Regimens (T=0.7 & Sym)",
+      "n_runs": 140,
+      "hit_8192_cap": 41,
+      "pct_capped_8192": 29.3,
+      "median_tokens": 1933,
+      "max_down_gene_positive_flip": 0.3909
+    },
+    "S4_norman8k": {
+      "label": "Norman 2019 CRISPRa Pairs & Singles (Greedy & Sym)",
+      "n_runs": 491,
+      "hit_8192_cap": 107,
+      "pct_capped_8192": 21.8,
+      "median_tokens": 1193,
+      "max_down_gene_positive_flip": 0.6006
+    }
+  },
+  "norman_8192_cutoff_curve": {
+    "256": {
+      "pearson_all": 0.53812,
+      "pearson_all_monotone_clamp": 0.58109,
+      "pearson_top200": 0.67512
+    },
+    "512": {
+      "pearson_all": 0.50793,
+      "pearson_all_monotone_clamp": 0.56924,
+      "pearson_top200": 0.65056
+    },
+    "1024": {
+      "pearson_all": 0.49447,
+      "pearson_all_monotone_clamp": 0.56039,
+      "pearson_top200": 0.65364
+    },
+    "2048": {
+      "pearson_all": 0.4928,
+      "pearson_all_monotone_clamp": 0.55587,
+      "pearson_top200": 0.66173
+    },
+    "3072": {
+      "pearson_all": 0.49666,
+      "pearson_all_monotone_clamp": 0.55719,
+      "pearson_top200": 0.6709
+    },
+    "4096": {
+      "pearson_all": 0.49841,
+      "pearson_all_monotone_clamp": 0.55697,
+      "pearson_top200": 0.674
+    },
+    "6144": {
+      "pearson_all": 0.50032,
+      "pearson_all_monotone_clamp": 0.55625,
+      "pearson_top200": 0.67615
+    },
+    "8192": {
+      "pearson_all": 0.50164,
+      "pearson_all_monotone_clamp": 0.556,
+      "pearson_top200": 0.67662
+    }
+  },
+  "a549_chemistry_conditioning": [
     {
-      "pair": "alpha-Hederin vs Digoxin (cardiac glycoside)",
-      "res_cosine": 0.7486
+      "check": "Name-blinding: Costunolide vs Compound X1",
+      "res_cosine": 0.7825,
+      "seed_cos_a": 0.7307,
+      "seed_cos_b": 0.6865
     },
     {
-      "pair": "alpha-Hederin vs Ouabain (cardiac glycoside)",
-      "res_cosine": 0.6095
+      "check": "Name-blinding: Dihydrocostunolide vs Compound X2",
+      "res_cosine": 0.9262,
+      "seed_cos_a": 0.8496,
+      "seed_cos_b": 0.7706
     },
     {
-      "pair": "alpha-Hederin vs Hederagenin (own aglycone)",
-      "res_cosine": 0.0811
+      "check": "Matched +2H pair: Costunolide vs Dihydrocostunolide",
+      "res_cosine": 0.409,
+      "seed_cos_a": 0.7307,
+      "seed_cos_b": 0.8496
     },
     {
-      "pair": "Dehydrocostus lactone vs Oleanolic acid",
-      "res_cosine": 0.7386
+      "check": "Matched +2H pair: Parthenolide vs Dihydroparthenolide",
+      "res_cosine": 0.6298,
+      "seed_cos_a": 0.7745,
+      "seed_cos_b": 0.8129
     },
     {
-      "pair": "Dehydrocostus lactone vs Hederagenin",
-      "res_cosine": 0.7251
+      "check": "Glycoside aliasing: alpha-Hederin vs Ouabain",
+      "res_cosine": 0.7091,
+      "seed_cos_a": 0.6778,
+      "seed_cos_b": 0.7202
     },
     {
-      "pair": "Compound X3 (blinded DHE) vs Oleanolic acid",
-      "res_cosine": 0.7376
+      "check": "Glycoside aliasing: alpha-Hederin vs Digoxin",
+      "res_cosine": 0.5472,
+      "seed_cos_a": 0.6778,
+      "seed_cos_b": 0.7047
     },
     {
-      "pair": "Dehydrocostus lactone vs Costunolide",
-      "res_cosine": 0.1278
+      "check": "Glycoside vs own aglycone: alpha-Hederin vs Hederagenin",
+      "res_cosine": 0.3107,
+      "seed_cos_a": 0.6778,
+      "seed_cos_b": 0.8214
     },
     {
-      "pair": "alpha-Santonin vs Beta-Elemene (both inert)",
-      "res_cosine": 0.8612
+      "check": "Wet-lab-inert control: Beta-Elemene vs DMSO",
+      "res_cosine": 0.6725,
+      "seed_cos_a": 0.8752,
+      "seed_cos_b": 0.8416
     },
     {
-      "pair": "alpha-Santonin vs NVP-BHG712",
-      "res_cosine": 0.602
-    },
-    {
-      "pair": "Beta-Elemene vs NVP-BHG712",
-      "res_cosine": 0.6215
-    },
-    {
-      "pair": "alpha-Santonin vs Dimethyl sulfoxide",
-      "res_cosine": -0.0796
-    },
-    {
-      "pair": "Beta-Elemene vs Dimethyl sulfoxide",
-      "res_cosine": -0.0417
-    },
-    {
-      "pair": "Dimethyl fumarate (in-Tahoe) vs DMSO",
-      "res_cosine": 0.4882
+      "check": "Wet-lab-inert control: alpha-Santonin vs DMSO",
+      "res_cosine": 0.4292,
+      "seed_cos_a": 0.6635,
+      "seed_cos_b": 0.8416
     }
   ],
   "decoy_ranked_wetlab": [
     {
       "dataset_id": "GSE186218_A549_Hederagenin",
       "cell_line": "A549",
-      "matched_cell_line": true,
-      "n_all_genes": 12265,
-      "n_degs": 832,
       "target_condition": "tahoe:Hederagenin",
-      "target_rank_of_28": 9,
-      "target_r_deg": 0.1325,
-      "target_r_all": 0.0948,
-      "target_rho_deg": 0.1116,
-      "target_res_r_deg": 0.0758,
-      "dmso_rank_of_28": 27,
-      "dmso_r_deg": 0.0529,
-      "mean_delta_rank_of_28": 11,
+      "rank": 1,
+      "n_candidates": 29,
+      "target_r_deg": 0.1977,
+      "dmso_r_deg": 0.1334,
+      "mean_delta_rank": 19,
       "mean_delta_r_deg": 0.1301,
-      "top1_candidate": "tahoe:Isoalantolactone",
-      "top1_r_deg": 0.1664
+      "top1_candidate": "tahoe:Hederagenin",
+      "top1_r_deg": 0.1977
     },
     {
       "dataset_id": "KOREMap_A549_Aucklandia_EtOH",
       "cell_line": "A549",
-      "matched_cell_line": true,
-      "n_all_genes": 13251,
-      "n_degs": 200,
       "target_condition": "tahoe:Dehydrocostus lactone",
-      "target_rank_of_28": 11,
-      "target_r_deg": 0.0099,
-      "target_r_all": -0.0068,
-      "target_rho_deg": 0.1963,
-      "target_res_r_deg": 0.0006,
-      "dmso_rank_of_28": 1,
-      "dmso_r_deg": 0.0962,
-      "mean_delta_rank_of_28": 10,
+      "rank": 27,
+      "n_candidates": 29,
+      "target_r_deg": -0.043,
+      "dmso_r_deg": -0.0319,
+      "mean_delta_rank": 10,
       "mean_delta_r_deg": 0.0252,
-      "top1_candidate": "tahoe:Dimethyl sulfoxide",
-      "top1_r_deg": 0.0962
+      "top1_candidate": "tahoe:Panobinostat",
+      "top1_r_deg": 0.1159
     },
     {
       "dataset_id": "ITCM_MCF7_Costunolide",
       "cell_line": "MCF-7",
-      "matched_cell_line": false,
-      "n_all_genes": 14346,
-      "n_degs": 1143,
       "target_condition": "tahoe:Costunolide",
-      "target_rank_of_28": 14,
-      "target_r_deg": 0.0475,
-      "target_r_all": 0.0296,
-      "target_rho_deg": 0.1241,
-      "target_res_r_deg": 0.0236,
-      "dmso_rank_of_28": 28,
-      "dmso_r_deg": 0.0173,
-      "mean_delta_rank_of_28": 2,
+      "rank": 14,
+      "n_candidates": 29,
+      "target_r_deg": 0.0543,
+      "dmso_r_deg": 0.0315,
+      "mean_delta_rank": 1,
       "mean_delta_r_deg": 0.089,
-      "top1_candidate": "tahoe:Ouabain",
-      "top1_r_deg": 0.0893
+      "top1_candidate": "baseline:tahoe_mean_delta_global",
+      "top1_r_deg": 0.089
     },
     {
       "dataset_id": "ITCM_MCF7_Dehydrocostus_lactone",
       "cell_line": "MCF-7",
-      "matched_cell_line": false,
-      "n_all_genes": 14438,
-      "n_degs": 4022,
       "target_condition": "tahoe:Dehydrocostus lactone",
-      "target_rank_of_28": 28,
-      "target_r_deg": 0.0146,
-      "target_r_all": 0.0083,
-      "target_rho_deg": 0.1378,
-      "target_res_r_deg": -0.0388,
-      "dmso_rank_of_28": 16,
-      "dmso_r_deg": 0.0449,
-      "mean_delta_rank_of_28": 1,
+      "rank": 7,
+      "n_candidates": 29,
+      "target_r_deg": 0.0692,
+      "dmso_r_deg": 0.0462,
+      "mean_delta_rank": 1,
       "mean_delta_r_deg": 0.1291,
       "top1_candidate": "baseline:tahoe_mean_delta_global",
       "top1_r_deg": 0.1291
@@ -370,18 +247,12 @@
     {
       "dataset_id": "ITCM_MCF7_Alantolactone",
       "cell_line": "MCF-7",
-      "matched_cell_line": false,
-      "n_all_genes": 14302,
-      "n_degs": 3566,
       "target_condition": "tahoe:Alantolactone",
-      "target_rank_of_28": 20,
-      "target_r_deg": 0.0488,
-      "target_r_all": 0.025,
-      "target_rho_deg": 0.1041,
-      "target_res_r_deg": 0.0091,
-      "dmso_rank_of_28": 27,
-      "dmso_r_deg": 0.0349,
-      "mean_delta_rank_of_28": 1,
+      "rank": 15,
+      "n_candidates": 29,
+      "target_r_deg": 0.0575,
+      "dmso_r_deg": 0.0343,
+      "mean_delta_rank": 1,
       "mean_delta_r_deg": 0.1003,
       "top1_candidate": "baseline:tahoe_mean_delta_global",
       "top1_r_deg": 0.1003
@@ -389,18 +260,12 @@
     {
       "dataset_id": "ITCM_MCF7_Isoalantolactone",
       "cell_line": "MCF-7",
-      "matched_cell_line": false,
-      "n_all_genes": 14513,
-      "n_degs": 2957,
       "target_condition": "tahoe:Isoalantolactone",
-      "target_rank_of_28": 16,
-      "target_r_deg": 0.054,
-      "target_r_all": 0.015,
-      "target_rho_deg": 0.1099,
-      "target_res_r_deg": 0.0164,
-      "dmso_rank_of_28": 24,
-      "dmso_r_deg": 0.0346,
-      "mean_delta_rank_of_28": 1,
+      "rank": 13,
+      "n_candidates": 29,
+      "target_r_deg": 0.0619,
+      "dmso_r_deg": 0.0352,
+      "mean_delta_rank": 1,
       "mean_delta_r_deg": 0.1108,
       "top1_candidate": "baseline:tahoe_mean_delta_global",
       "top1_r_deg": 0.1108
@@ -408,40 +273,163 @@
     {
       "dataset_id": "ITCM_MCF7_Beta_Elemene",
       "cell_line": "MCF-7",
-      "matched_cell_line": false,
-      "n_all_genes": 14420,
-      "n_degs": 200,
       "target_condition": "tahoe:Beta-Elemene",
-      "target_rank_of_28": 6,
-      "target_r_deg": -0.0011,
-      "target_r_all": -0.0191,
-      "target_rho_deg": -0.0432,
-      "target_res_r_deg": 0.0533,
-      "dmso_rank_of_28": 27,
-      "dmso_r_deg": -0.1073,
-      "mean_delta_rank_of_28": 12,
+      "rank": 25,
+      "n_candidates": 29,
+      "target_r_deg": -0.1112,
+      "dmso_r_deg": -0.101,
+      "mean_delta_rank": 7,
       "mean_delta_r_deg": -0.0558,
-      "top1_candidate": "tahoe:Oleanolic acid",
-      "top1_r_deg": 0.1427
+      "top1_candidate": "tahoe:Panobinostat",
+      "top1_r_deg": 0.0709
     },
     {
       "dataset_id": "CIGS_MDAMB231_Costunolide",
       "cell_line": "MDA-MB-231",
-      "matched_cell_line": false,
-      "n_all_genes": 588,
-      "n_degs": 200,
       "target_condition": "tahoe:Costunolide",
-      "target_rank_of_28": 13,
-      "target_r_deg": 0.0109,
-      "target_r_all": 0.0061,
-      "target_rho_deg": 0.0045,
-      "target_res_r_deg": 0.0017,
-      "dmso_rank_of_28": 20,
-      "dmso_r_deg": -0.0077,
-      "mean_delta_rank_of_28": 8,
+      "rank": 3,
+      "n_candidates": 29,
+      "target_r_deg": 0.0702,
+      "dmso_r_deg": -0.0499,
+      "mean_delta_rank": 8,
       "mean_delta_r_deg": 0.0302,
-      "top1_candidate": "tahoe:Compound_X3_DHEBlinded",
-      "top1_r_deg": 0.1213
+      "top1_candidate": "tahoe:Ouabain",
+      "top1_r_deg": 0.1093
     }
-  ]
+  ],
+  "emeraldbay_20_regimens": [
+    {
+      "pair": "Adagrasib+LY3200882",
+      "within_order_cos": 0.6051,
+      "reverse_order_cos": 0.0878,
+      "order_gap": 0.5173
+    },
+    {
+      "pair": "Trifluridine+Tipiracil",
+      "within_order_cos": 0.6473,
+      "reverse_order_cos": 0.1664,
+      "order_gap": 0.4808
+    },
+    {
+      "pair": "Sotorasib+LY3200882",
+      "within_order_cos": 0.5667,
+      "reverse_order_cos": 0.14,
+      "order_gap": 0.4267
+    },
+    {
+      "pair": "Adagrasib+PF-06952229",
+      "within_order_cos": 0.5272,
+      "reverse_order_cos": 0.1324,
+      "order_gap": 0.3948
+    },
+    {
+      "pair": "Encorafenib+Trametinib",
+      "within_order_cos": 0.5923,
+      "reverse_order_cos": 0.2385,
+      "order_gap": 0.3539
+    },
+    {
+      "pair": "Sotorasib+PF-06952229",
+      "within_order_cos": 0.45,
+      "reverse_order_cos": 0.1749,
+      "order_gap": 0.2752
+    },
+    {
+      "pair": "Sotorasib+Galunisertib",
+      "within_order_cos": 0.4937,
+      "reverse_order_cos": 0.2425,
+      "order_gap": 0.2513
+    },
+    {
+      "pair": "Gemcitabine+Paclitaxel",
+      "within_order_cos": 0.6575,
+      "reverse_order_cos": 0.4169,
+      "order_gap": 0.2406
+    },
+    {
+      "pair": "RMC-6236+Vociprotafib",
+      "within_order_cos": 0.4922,
+      "reverse_order_cos": 0.2736,
+      "order_gap": 0.2187
+    },
+    {
+      "pair": "Adagrasib+Galunisertib",
+      "within_order_cos": 0.458,
+      "reverse_order_cos": 0.2948,
+      "order_gap": 0.1632
+    },
+    {
+      "pair": "Panobinostat+Doxorubicin",
+      "within_order_cos": 0.7234,
+      "reverse_order_cos": 0.6135,
+      "order_gap": 0.1099
+    },
+    {
+      "pair": "Vorinostat+Menadione",
+      "within_order_cos": 0.6689,
+      "reverse_order_cos": 0.5635,
+      "order_gap": 0.1054
+    },
+    {
+      "pair": "Capecitabine+Gemcitabine",
+      "within_order_cos": 0.6126,
+      "reverse_order_cos": 0.5355,
+      "order_gap": 0.0771
+    },
+    {
+      "pair": "Irinotecan+Fluorouracil",
+      "within_order_cos": 0.5464,
+      "reverse_order_cos": 0.5051,
+      "order_gap": 0.0413
+    },
+    {
+      "pair": "Tucatinib+Capecitabine",
+      "within_order_cos": 0.5198,
+      "reverse_order_cos": 0.491,
+      "order_gap": 0.0288
+    },
+    {
+      "pair": "Capecitabine+Oxaliplatin",
+      "within_order_cos": 0.5247,
+      "reverse_order_cos": 0.4984,
+      "order_gap": 0.0263
+    },
+    {
+      "pair": "Panobinostat+Digoxin",
+      "within_order_cos": 0.7706,
+      "reverse_order_cos": 0.7443,
+      "order_gap": 0.0263
+    },
+    {
+      "pair": "Regorafenib+Fluorouracil",
+      "within_order_cos": 0.7007,
+      "reverse_order_cos": 0.7028,
+      "order_gap": -0.0021
+    },
+    {
+      "pair": "Vorinostat+Dimethyl fumarate",
+      "within_order_cos": 0.728,
+      "reverse_order_cos": 0.7379,
+      "order_gap": -0.01
+    },
+    {
+      "pair": "Dabrafenib+Trametinib",
+      "within_order_cos": 0.5937,
+      "reverse_order_cos": 0.6071,
+      "order_gap": -0.0134
+    }
+  ],
+  "norman_131_symmetry": {
+    "n_pairs": 131,
+    "single_order_all": 0.50164,
+    "sym_logits_all": 0.49836,
+    "posthoc_all": 0.53246,
+    "mean_ab_ba_cos": 0.6161,
+    "raw_rho_all": 0.2481,
+    "partial_rho_all": 0.1136,
+    "partial_p_all": 0.19625,
+    "raw_rho_top200": 0.3544,
+    "partial_rho_top200": 0.2834,
+    "partial_p_top200": 0.00104
+  }
 }

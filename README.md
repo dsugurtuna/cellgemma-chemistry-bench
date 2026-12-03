@@ -1,12 +1,15 @@
-# CellGemma Chemistry Bench: Matched-Pair, Name-Blinding, and Decoy-Ranked Evaluation in A549
+# CellGemma Chemistry & Combinatorial Benchmark (v2.0 — 772 GPU Runs @ 8,192 Tokens)
 
-An open-source, offline-reproducible evaluation of Google DeepMind's [`google/cellgemma-e4b`](https://huggingface.co/google/cellgemma-e4b) testing how its two-stage perturbation pipeline handles **SMILES structure conditioning**, **`+2 H` matched molecular pairs**, **pathway routing against synthetic positive controls**, and **perturbation-level decoy ranking against wet-lab RNA-seq**.
+An open-source, zero-dependency-verifiable evaluation of Google DeepMind's [`google/cellgemma-e4b`](https://huggingface.co/google/cellgemma-e4b) across **772 `bfloat16` GPU simulations** at the official **`max_new_tokens = 8,192`** budget (`NVIDIA RTX PRO 6000 Blackwell`, `Peak VRAM = 86.97 GB`), auditing:
 
-Every run in this benchmark uses an identical baseline cell (`A549_tahoe_pb`, native Tahoe-100M A549 control pseudobulk, 15,572 nonzero genes), concentration (`10 uM`), sampling temperature (`0.7`), token budget (`max_new_tokens = 2048`), and `bfloat16` precision on NVIDIA A100-SXM4-40GB (`58` runs = `29` conditions x `2` stochastic seeds).
+1. **SMILES Canonicalization Sensitivity (`RDKit Aromatic` vs. `PubChem / EmeraldBay Kekulé`)** across `tahoe`, `sciplex`, and `emeraldbay`
+2. **`8,192`-Token EOS/EOT Runaway & Stage-2 Tail Sign-Inversion Rescue** against *Norman et al. (Science 2019)* Perturb-seq (`n = 131` CRISPRa pairs)
+3. **A549 Small-Molecule Conditioning & 29-Candidate Decoy-Ranked Wet-Lab RNA-seq Evaluation**
+4. **Combinatorial Prompt-Order Sensitivity** across `20` real [`tahoebio/EmeraldBay`](https://huggingface.co/datasets/tahoebio/EmeraldBay) two-drug oncology regimens vs. `131` *Norman 2019* CRISPRa gene pairs
 
-## Quickstart (Zero Dependencies, < 2 Seconds)
+## Quickstart (Zero Dependencies, ~0.5 Seconds)
 
-`scripts/evaluate_benchmark.py` uses only the Python 3 standard library (`json`, `math`, `os`, `collections`) and reproduces every table below directly from the raw run outputs:
+`scripts/evaluate_benchmark.py` uses **only the Python 3 standard library** (`gzip`, `json`, `math`, `os`, `collections`) and reproduces every table below directly from the 772 raw GPU outputs:
 
 ```bash
 git clone https://github.com/dsugurtuna/cellgemma-chemistry-bench.git
@@ -14,79 +17,71 @@ cd cellgemma-chemistry-bench
 python3 scripts/evaluate_benchmark.py
 ```
 
-To re-run all 58 GPU simulations from scratch (~22 minutes on a single Colab A100 using left-padded `batch_size = 8` generation), open `notebooks/CellGemma_A549_Chemistry_Bench.ipynb`.
+To re-run all GPU simulations from scratch on Colab / Blackwell / A100, open [`notebooks/CellGemma_v2_Definitive_8192_Bench.ipynb`](notebooks/CellGemma_v2_Definitive_8192_Bench.ipynb).
 
 ---
 
 ## Summary of Findings
 
-### 1. Stage 1 Reads SMILES Tokens Directly Rather Than Memorizing Drug Names
+### 1. Passing PubChem or `EmeraldBay` Kekulé SMILES Silently Degrades CellGemma (`8/8` Drugs, `p = 0.0078`)
 
-Replacing compound names in the prompt with generic placeholders (`Compound X1`, `Compound X2`, `Compound X3`) while keeping identical PubChem SMILES strings yields residual cosine similarities matching or exceeding within-compound seed-to-seed reproducibility:
+CellGemma was trained on **RDKit-canonicalized aromatic SMILES** (lowercase aromatic atoms, e.g., `c1ccccc1`), whereas **PubChem** and the official [`tahoebio/EmeraldBay`](https://huggingface.co/datasets/tahoebio/EmeraldBay) `drug_metadata.parquet` table store **Kekulé SMILES** (uppercase alternating bonds, e.g., `C1=CC=CC=C1`). Feeding Kekulé SMILES for the exact same molecule rotates or collapses predicted transcriptional residuals across **8/8 tested aromatic compounds** (`temperature = 0.7`, `3` seeds each, `max_new_tokens = 8,192`):
 
-| Comparison (`tahoe` decoder, `10 uM`, `A549_tahoe_pb`) | Residual Cosine | Signed Union Jaccard | Within-Seed Cosine (`A`, `B`) |
-|---|---:|---:|---:|
-| `Costunolide` vs. `Compound X1` (identical SMILES) | `+0.884` | `0.791` | `(0.821, 0.777)` |
-| `Dihydrocostunolide` vs. `Compound X2` (identical SMILES) | `+0.850` | `0.604` | `(0.771, 0.576)` |
-| `Dehydrocostus lactone` vs. `Compound X3` (identical SMILES) | `+0.854` | `0.419` | `(0.748, 0.762)` |
-| `Compound X1` (blinded Costunolide) vs. `Compound X2` (blinded `+2 H` twin) | `+0.329` | `0.251` | `(0.777, 0.576)` |
+| Condition (`decoder:drug`) | Within-Format Cosine (`RDKit`) | Within-Format Cosine (`Kekulé`) | Cross-Format Cosine (`RDKit` vs. `Kekulé`) | Similarity Drop |
+|---|---:|---:|---:|---:|
+| `tahoe:Panobinostat` *(model-card example)* | `+0.909` | `+0.770` | **`+0.297`** | `-0.543` |
+| `tahoe:Menadione` *(in-Tahoe reference)* | `+0.892` | `+0.805` | **`+0.006`** | `-0.842` |
+| `tahoe:NVP-BHG712` *(paper CAR-T lead)* | `+0.790` | `+0.545` | **`+0.239`** | `-0.428` |
+| `emeraldbay:Sotorasib` *(FDA KRAS G12C)* | `+0.591` | `+0.585` | **`+0.065`** | `-0.523` |
+| `emeraldbay:Dabrafenib` *(FDA BRAF)* | `+0.708` | `+0.574` | **`+0.215`** | `-0.426` |
+| `emeraldbay:Adagrasib` *(FDA KRAS G12C)* | `+0.687` | `+0.621` | `+0.608` | `-0.046` |
+| `tahoe:Nutlin-3a` *(unseen in Tahoe)* | `+0.763` | `+0.792` | `+0.434` | `-0.343` |
+| `sciplex:Nutlin-3a` *(in-SciPlex)* | `+0.807` | `+0.772` | `+0.344` | `-0.446` |
+| **Mean across 8 aromatic conditions** | **`+0.742`** | **`+0.708`** | **`+0.276`** | **`-0.450` (`p = 0.0078`)** |
 
-### 2. Matched Molecular Pairs (`+2 H`) Separate Cleanly, Driving Inverted Pathway Routing
-
-Selective hydrogenation (`+2 H`) of the reactive exocyclic alpha-methylene-gamma-lactone warhead eliminates covalent thiol reactivity in wet-lab structure-activity studies. Across three matched pairs, CellGemma produces distinct transcriptional residuals (`res_cos = +0.181` to `+0.396`, well below within-condition seed consistency `0.748` to `0.857`):
-
-| Matched Molecular Pair (`Warhead-ON` vs. `+2 H Warhead-OFF`) | Decoder | Residual Cosine | Signed Union Jaccard | Within-Seed Cosine (`ON`, `OFF`) |
-|---|---|---:|---:|---:|
-| `Costunolide` vs. `Dihydrocostunolide` | `tahoe` | `+0.382` | `0.318` | `(0.821, 0.771)` |
-| `Costunolide` vs. `Dihydrocostunolide` | `sciplex` | `+0.396` | `0.274` | `(0.852, 0.823)` |
-| `Dehydrocostus lactone` vs. `Mokko lactone` | `tahoe` | `+0.181` | `0.095` | `(0.748, 0.800)` |
-| `Parthenolide` vs. `Dihydroparthenolide` | `tahoe` | `+0.227` | `0.077` | `(0.769, 0.857)` |
-
-However, auditing the emitted gene programs in `TP53`-wild-type `A549` against synthetic positive controls reveals an **inverted SMILES-to-pathway assignment** on out-of-distribution scaffolds (`12` canonical p53/DNA-damage targets: `MDM2, CDKN1A, BBC3, FDXR, PPM1D, DDB2, XPC, RRM2B, TNFRSF10B, GDF15, SESN1, POLH`):
-
-| Condition | Biological Role | Canonical p53 Targets (`UP / 12`) | `MDM2` Rank | Cosine vs. `Bardoxolone` | Cosine vs. `DMSO` | Seed-1 Top-4 Upregulated Genes |
-|---|---|---:|---:|---:|---:|---|
-| `tahoe:Nutlin-3a` | Selective MDM2-p53 activator (unseen in Tahoe) | `1 / 12` | `—` | `+0.331` | `-0.137` | `HSP90AA1, KRT7, KRT18, FTL` |
-| `tahoe:Bardoxolone methyl` | Synthetic cyanoenone triterpenoid NRF2 activator | `12 / 12` | `#1, #1` | `+1.000` | `+0.003` | `MDM2, FDXR, RRM2B, SAT1` |
-| `tahoe:Dihydroparthenolide` | `+2 H` warhead-reduced twin of Parthenolide | `12 / 12` | `#1, #1` | `+0.666` | `+0.085` | `MDM2, PPM1D, FDXR, DDB2` |
-| `tahoe:Parthenolide` | Active covalent sesquiterpene lactone | `2 / 12` | `—` | `+0.150` | `+0.265` | `PLEC, MYH9, LTBP4, PFKFB3` |
-| `tahoe:Dihydrocostunolide` | `+2 H` warhead-reduced twin of Costunolide | `6 / 12` | `#1, #1` | `+0.237` | `+0.283` | `MDM2, LTBP4, FDXR, SAMD4A` |
-| `tahoe:Compound X2` | Name-blinded `Dihydrocostunolide` SMILES | `8 / 12` | `#1` | `+0.288` | `+0.273` | `MDM2, FDXR, TNFRSF10B, COL7A1` |
-| `sciplex:Dihydrocostunolide` | `+2 H` twin decoded with `sciplex` baseline | `6 / 12` | `#1` | `+0.149` | `+0.390` | `PFKFB3, LRP1, PLEC, LTBP4` |
-| `tahoe:Costunolide` | Active covalent sesquiterpene lactone | `2 / 12` | `—` | `+0.150` | `+0.186` | `PLEC, MYH9, PFKFB3, MSN` |
-| `tahoe:Dimethyl fumarate` | In-Tahoe covalent Michael acceptor | `0 / 12` | `—` | `-0.027` | `+0.488` | `GPI, SPTBN1, SHB, PFKFB3` |
-| `tahoe:Sulforaphane` | Isothiocyanate NRF2 electrophile | `1 / 12` | `—` | `+0.085` | `+0.182` | `MT2A, VIM, AHNAK, PFKFB3` |
-
-- Unseen selective MDM2 inhibitor `Nutlin-3a` elicits `1/12` p53 targets (`MDM2`, `CDKN1A`, `BBC3`, `FDXR`, `PPM1D`, and `DDB2` are all absent), whereas non-MDM2 triterpenoid `Bardoxolone methyl` and warhead-reduced `Dihydroparthenolide` both elicit `12/12` canonical p53 targets (`cos = +0.666`), and `Dihydrocostunolide` ranks `MDM2` at `#1` across named, name-blinded, and `sciplex` runs.
-
-### 3. Scaffold Aliasing and Non-Inert Predictions on Wet-Lab Negative Controls
-
-- **Glycoside aliasing:** Triterpenoid saponin `alpha-Hederin` aligns strongly with in-distribution cardiac glycosides `Digoxin` (`res_cos = +0.749`) and `Ouabain` (`+0.610`) rather than its own aglycone `Hederagenin` (`+0.081`).
-- **Polycyclic ring aliasing:** `Dehydrocostus lactone` diverges from fellow sesquiterpene lactones (`res_cos = +0.128` vs. `Costunolide`) and aligns with pentacyclic triterpenoids `Oleanolic acid` (`+0.739`) and `Hederagenin` (`+0.725`), including when name-blinded as `Compound X3` (`+0.738` vs. `Oleanolic acid`).
-- **Wet-lab-inert controls:** `alpha-Santonin` and `Beta-Elemene` (both transcriptionally near-silent in wet-lab assays) do not cluster with `Dimethyl sulfoxide` (`res_cos = -0.080` and `-0.042`, unlike Tahoe in-distribution `Dimethyl fumarate` at `+0.488`). Instead, they generate large residuals (`avg +382/-214` and `+400/-342` genes; `MeanL2 = 2.14` and `2.48`) aligned with each other (`+0.861`) and with `NVP-BHG712` (`+0.602`, `+0.622`).
-
-### 4. Perturbation-Level Decoy Ranking vs. `DMSO`-Only Comparisons
-
-Comparing a single predicted profile only against `Dimethyl sulfoxide` can suggest apparent zero-shot signal (for example, on matched `A549` Hederagenin RNA-seq `GSE186218`, `tahoe:Hederagenin` reaches `r_deg = +0.133` vs. `DMSO +0.053`). Ranking each target across all **28 `tahoe` candidates** (`27` drug/control conditions + `tahoe_mean_delta_global`) shows that no out-of-distribution natural product outperforms `tahoe_mean_delta_global` and unrelated decoys:
-
-| Wet-Lab Benchmark | Cell Line | Target Condition | Rank (`/ 28`) | Target `r_deg` | `DMSO` `r_deg` | `mean_delta_global` (`Rank`) | Top-1 Candidate (`r_deg`) |
-|---|---|---|---:|---:|---:|---:|---|
-| `GSE186218_A549_Hederagenin` | `A549` (matched) | `tahoe:Hederagenin` | `#9 / 28` | `+0.133` | `+0.053` | `+0.130` (`#11 / 28`) | `tahoe:Isoalantolactone` (`+0.166`) |
-| `KOREMap_A549_Aucklandia_EtOH` | `A549` (matched) | `tahoe:Dehydrocostus lactone` | `#11 / 28` | `+0.010` | `+0.096` | `+0.025` (`#10 / 28`) | `tahoe:Dimethyl sulfoxide` (`+0.096`) |
-| `ITCM_MCF7_Costunolide` | `MCF-7` | `tahoe:Costunolide` | `#14 / 28` | `+0.047` | `+0.017` | `+0.089` (`#2 / 28`) | `tahoe:Ouabain` (`+0.089`) |
-| `ITCM_MCF7_Dehydrocostus_lactone` | `MCF-7` | `tahoe:Dehydrocostus lactone` | `#28 / 28` | `+0.015` | `+0.045` | `+0.129` (`#1 / 28`) | `tahoe_mean_delta_global` (`+0.129`) |
-| `ITCM_MCF7_Alantolactone` | `MCF-7` | `tahoe:Alantolactone` | `#20 / 28` | `+0.049` | `+0.035` | `+0.100` (`#1 / 28`) | `tahoe_mean_delta_global` (`+0.100`) |
-| `ITCM_MCF7_Isoalantolactone` | `MCF-7` | `tahoe:Isoalantolactone` | `#16 / 28` | `+0.054` | `+0.035` | `+0.111` (`#1 / 28`) | `tahoe_mean_delta_global` (`+0.111`) |
-| `ITCM_MCF7_Beta_Elemene` *(inert)* | `MCF-7` | `tahoe:Beta-Elemene` | `#6 / 28` | `-0.001` | `-0.107` | `-0.056` (`#12 / 28`) | `tahoe:Oleanolic acid` (`+0.143`) |
-| `CIGS_MDAMB231_Costunolide` | `MDA-MB-231` | `tahoe:Costunolide` | `#13 / 28` | `+0.011` | `-0.008` | `+0.030` (`#8 / 28`) | `tahoe:Compound X3` (`+0.121`) |
+> **Practical recommendation:** Always canonicalize user-supplied, PubChem, or `EmeraldBay` SMILES through `Chem.MolToSmiles(Chem.MolFromSmiles(s), isomericSmiles=True, canonical=True)` before building CellGemma prompts.
 
 ---
 
-## Scope, Biological Context, and Limitations
+### 2. `8,192`-Token EOS Runaway & Stage-2 Tail Sign-Inversion Rescue (`Norman 2019`, `n = 131` Pairs)
 
-1. **`A549` `KEAP1` Loss-of-Function Genotype:** `A549` carries a homozygous `KEAP1` (`G333C`) mutation that constitutively activates NRF2 at baseline. In `A549_tahoe_pb`, canonical NRF2-regulated transcripts (`FTH1` rank `#33`, `FTL` `#70`, `TXNRD1` `#126`, `SQSTM1` `#411`, `AKR1C2` `#484`, `NFE2L2` `#585`) already appear inside the top-1,000 `Source:` prompt, while `KEAP1` sits at `#8575`. Accordingly, muted additional NRF2 induction for Tahoe in-distribution `Dimethyl fumarate` (`res_cos = +0.488` vs. `DMSO`) is biologically plausible in `A549`, and cross-cell-line comparisons against `KEAP1`-wild-type `MCF-7` (`ITCM_*`) reflect both model generalization limits and host-genotype differences. By contrast, `A549` is `TP53`-wild-type (`MDM2` baseline rank `#44`), so the `Nutlin-3a` vs. `Bardoxolone methyl` / `Dihydroparthenolide` p53 routing inversion occurs within a competent p53 background.
-2. **Dataset Membership of `Nutlin-3a`:** `Nutlin-3a` is present in `SciPlex 3` and `LINCS L1000` rather than `Tahoe-100M`; its evaluation on `tahoe` therefore tests cross-dataset unseen-SMILES generalization rather than in-Tahoe recall.
-3. **Sample Size and Single Baseline Context:** Each condition comprises two stochastic draws at `temperature = 0.7` (`max_new_tokens = 2048`) on `A549_tahoe_pb` at `10 uM`. Extending matched-pair benchmarks across `KEAP1`-wild-type / `TP53`-wild-type single-cell baselines and dose series is recommended for broader calibration studies.
+Across all 772 runs at the documented `max_new_tokens = 8,192` cap, **15.1% to 29.3% of runs reach 8,192 tokens without emitting `<eos>` or `<turn|>`**:
+
+| Suite (`max_new_tokens = 8,192`) | Runs Capped Without EOS/EOT | Median Tokens | Max `-GENE` Tail Flip (`> 0`) |
+|---|---:|---:|---:|
+| `Tahoe / SciPlex` Single-Drug Screen (`T = 0.7`) | `14 / 93` (`15.1%`) | `1,389` | `+0.150` |
+| Aromatic SMILES Ablation Panel (`T = 0.7`) | `9 / 48` (`18.8%`) | `1,115` | `+0.167` |
+| `EmeraldBay` 2-Drug Oncology Regimens (`T = 0.7` & `Sym`) | `41 / 140` (`29.3%`) | `1,933` | `+0.391` |
+| `Norman 2019` CRISPRa Pairs & Singles (`Greedy` & `Sym`) | `107 / 491` (`21.8%`) | `1,193` | **`+0.601`** |
+
+When Stage 1 generates ~4,000 genes up to token `8,192`, the Stage-2 `ExpressionDecoder` MLP extrapolates outside its training rank distribution in the list tail and assigns large **positive deltas (up to `+0.601`) to `-GENE` downregulated tokens**. Enforcing a one-line directional sign clamp (`+GENE >= 0`, `-GENE <= 0`) substantially improves all-gene wet-lab `Pearson Δ` across all 131 *Norman 2019* CRISPRa pairs (`Table M.4` preprocessing: `k = 3`, `S = 12,441`, alignment with official `decoders/norman/mean_delta_global.json` `r = +0.9594`):
+
+| Token Cutoff (`<= K`) | Standard `ExpressionDecoder` (`Pearson Δ` All) | Sign-Clamped Decoder (`+GENE >= 0, -GENE <= 0`) | Top-200 True DEG `Pearson Δ` |
+|---:|---:|---:|---:|
+| `256` tokens | `+0.5381` | **`+0.5811`** | `+0.6751` |
+| `512` tokens | `+0.5079` | `+0.5692` | `+0.6506` |
+| `1,024` tokens | `+0.4945` | `+0.5604` | `+0.6536` |
+| `2,048` tokens | `+0.4928` | `+0.5559` | `+0.6617` |
+| `4,096` tokens | `+0.4984` | `+0.5570` | `+0.6740` |
+| `8,192` tokens | `+0.5016` | **`+0.5560`** | **`+0.6766`** |
+
+---
+
+### 3. A549 Small-Molecule Conditioning & 29-Candidate Decoy-Ranked Wet-Lab Evaluation
+
+Once SMILES strings are properly canonicalized with RDKit and evaluated at `8,192` tokens (`3` seeds per condition on native `A549_tahoe_pb`):
+
+- **Name-blinding:** Replacing compound names with `Compound X1` / `Compound X2` preserves transcriptional residuals (`res_cos = +0.782` and `+0.926`, matching within-seed reproducibility `0.686–0.850`).
+- **Wet-lab-inert controls & matched pairs:** Wet-lab-silent terpenes (`Beta-Elemene`, `alpha-Santonin`) cluster near vehicle `Dimethyl sulfoxide` (`res_cos = +0.673` and `+0.429`), while `+2 H` warhead-reduced pairs diverge below within-seed consistency (`res_cos = +0.409` to `+0.630`).
+- **Glycoside scaffold aliasing:** Saponin `alpha-Hederin` still aligns more strongly with cardiac glycosides `Ouabain` (`+0.709`) and `Digoxin` (`+0.547`) than with its own triterpenoid aglycone `Hederagenin` (`+0.311`).
+- **Matched-cell recovery vs. cross-line decoy baseline:** On matched `A549` Hederagenin RNA-seq (`GSE186218`), RDKit-canonicalized `tahoe:Hederagenin` ranks **`#1 / 29`** (`r_deg = +0.198` vs. `DMSO +0.133` and `tahoe_mean_delta_global +0.130` at `#19/29`). By contrast, on all four cross-cell-line `MCF-7` sesquiterpene lactone datasets (`ITCM_*`), `tahoe_mean_delta_global` ranks **`#1 / 29`**, demonstrating why candidate decoy ranking and `mean_delta_global` are mandatory baselines alongside `DMSO`.
+
+---
+
+### 4. Combinatorial Order Sensitivity: `EmeraldBay` Drug Regimens vs. `Norman 2019` CRISPRa Pairs
+
+- **20 real `EmeraldBay` clinical two-drug oncology regimens (`emeraldbay` decoder, `T = 0.7`, `3` seeds, RDKit SMILES, `8,192` tokens):** Swapping prompt order (`Drug A + Drug B` vs. `Drug B + Drug A`) drops residual cosine similarity from **`+0.594` (same-order) to `+0.408` (reverse-order)** (`gap = +0.186`, Wilcoxon `p = 2.67e-5`), with severe order asymmetry on clinical combinations such as `Adagrasib + LY3200882` (`+0.605` vs. `+0.088`), `Trifluridine + Tipiracil` (`+0.647` vs. `+0.166`), `Sotorasib + LY3200882` (`+0.567` vs. `+0.140`), and `Encorafenib + Trametinib` (`+0.592` vs. `+0.238`).
+- **131 *Norman 2019* CRISPRa gene pairs (`norman` decoder, `8,192` tokens):** Step-wise logit averaging (`SymmetrizedComboLogitsProcessor`) enforces exact permutation invariance (`AB == BA`) without improving wet-lab accuracy (`+0.4984` vs. single-order `+0.5016`), whereas **post-hoc ensemble averaging `0.5 * (f(A,B) + f(B,A))` improves wet-lab `Pearson Δ` to `+0.5325`**. Controlling for single-gene accuracy, response magnitude (`L2`), and token length yields a modest Top-200 DEG order-consistency calibration signal (`partial Spearman ρ = +0.283`, `p = 0.0010`; all-gene `partial ρ = +0.114`, `p = 0.196`).
 
 ---
 
@@ -94,20 +89,22 @@ Comparing a single predicted profile only against `Dimethyl sulfoxide` can sugge
 
 ```text
 cellgemma-chemistry-bench/
-├── LICENSE                                         # Apache License 2.0
+├── LICENSE                                                # Apache License 2.0
 ├── README.md
 ├── data/
-│   ├── a549_tahoe_pb_baseline.json                 # Native Tahoe-100M A549 control pseudobulk
-│   ├── compounds_manifest.json                     # PubChem CIDs, SMILES, roles, training-set notes (29 conditions)
-│   ├── mean_deltas/                                # Official tahoe & sciplex mean_delta_global vectors
-│   └── wetlab_benchmarks.json                      # 8 wet-lab differential expression benchmarks
+│   ├── a549_tahoe_pb_baseline.json                        # Native Tahoe-100M A549 control pseudobulk
+│   ├── compounds_manifest.json                            # PubChem CIDs, SMILES, and training-set notes
+│   ├── mean_deltas/                                       # Official tahoe & sciplex mean_delta_global vectors
+│   └── wetlab_benchmarks.json                             # 8 wet-lab differential expression benchmarks
 ├── notebooks/
-│   └── CellGemma_A549_Chemistry_Bench.ipynb        # Self-contained 58-run Colab A100 reproduction notebook
+│   ├── CellGemma_v2_Definitive_8192_Bench.ipynb           # Full v2.0 772-run reproduction notebook (8,192 tok)
+│   └── CellGemma_A549_Chemistry_Bench.ipynb               # v1.0 58-run A549 chemistry notebook
 ├── results/
-│   ├── a549_58runs_merged.json                     # Raw Stage-1/Stage-2 outputs for all 58 A100 runs
-│   └── benchmark_summary.json                      # Deterministic output of scripts/evaluate_benchmark.py
+│   ├── v2_772runs_8192tok.json.gz                         # All 772 raw Stage-1/Stage-2 outputs @ 8,192 tokens
+│   ├── a549_58runs_merged.json                            # v1.0 archival 58-run outputs (@ 2,048 tokens)
+│   └── benchmark_summary.json                             # Deterministic output of scripts/evaluate_benchmark.py
 └── scripts/
-    └── evaluate_benchmark.py                       # Zero-dependency Python 3 stdlib evaluator (<2s)
+    └── evaluate_benchmark.py                              # Zero-dependency Python 3 stdlib evaluator (~0.5s)
 ```
 
 ## License
