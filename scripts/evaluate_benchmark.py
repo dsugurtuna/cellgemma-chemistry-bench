@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Zero-dependency offline evaluator for CellGemma Chemistry & Combinatorial Benchmark v2.1.
+"""Zero-dependency offline evaluator for CellGemma Chemistry & Combinatorial Benchmark v2.2.
 
 Uses ONLY the Python 3 standard library (`gzip`, `json`, `math`, `os`, `collections`) so any
-researcher can reproduce every v2.0 + v2.1 table across all 772 GPU runs (8,192-token budget)
-plus the 128-run v2.1 SMILES-enumeration & ExpressionDecoder calibration audit in <1s:
+researcher can reproduce every v2.0 + v2.1 + v2.2 table across all 772 GPU runs (8,192-token budget),
+the 128 v2.1 SMILES-enumeration runs, and the 13-decoder + T=0.7 multi-cell & SciPlex-2 audits in <1s:
 
     python3 scripts/evaluate_benchmark.py
 """
@@ -17,6 +17,7 @@ from collections import defaultdict
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 V2_GZ_PATH = os.path.join(ROOT, "results/v2_772runs_8192tok.json.gz")
 V2_1_GZ_PATH = os.path.join(ROOT, "results/v2_1_smiles_and_decoder_audit.json.gz")
+V2_2_GZ_PATH = os.path.join(ROOT, "results/v2_2_t07_and_13decoder_audit.json.gz")
 TAHOE_MD_PATH = os.path.join(ROOT, "data/mean_deltas/tahoe_mean_delta_global.json")
 SCIPLEX_MD_PATH = os.path.join(ROOT, "data/mean_deltas/sciplex_mean_delta_global.json")
 WETLAB_PATH = os.path.join(ROOT, "data/wetlab_benchmarks.json")
@@ -100,18 +101,32 @@ def run_res_map(run: dict) -> dict:
     return {g.upper(): float(v) for g, v, _ in (run["up_genes"] + run["down_genes"])}
 
 
+def mean_col(rows: list, col: str) -> float:
+    vals = [float(r[col]) for r in rows if r.get(col) is not None]
+    return sum(vals) / len(vals)
+
+
+def summarize_variants(variant_dict: dict, cols: list) -> dict:
+    return {
+        v: {c: round(mean_col(rows, c), 4) for c in cols}
+        for v, rows in variant_dict.items()
+    }
+
+
 def main():
     with gzip.open(V2_GZ_PATH, "rt", encoding="utf-8") as f:
         db = json.load(f)
     with gzip.open(V2_1_GZ_PATH, "rt", encoding="utf-8") as f:
         db21 = json.load(f)
+    with gzip.open(V2_2_GZ_PATH, "rt", encoding="utf-8") as f:
+        db22 = json.load(f)
     runs = db["runs"]
     tah_md = {k.upper(): float(v) for k, v in json.load(open(TAHOE_MD_PATH, encoding="utf-8")).items()}
     sci_md = {k.upper(): float(v) for k, v in json.load(open(SCIPLEX_MD_PATH, encoding="utf-8")).items()}
     wetlab = json.load(open(WETLAB_PATH, encoding="utf-8"))
 
     print("=" * 108)
-    print(f"CELLGEMMA BENCHMARK v2.1 — ZERO-DEPENDENCY VERIFICATION ({len(runs)} v2.0 runs + 128 v2.1 calibration runs)")
+    print(f"CELLGEMMA BENCHMARK v2.2 — ZERO-DEPENDENCY VERIFICATION ({len(runs)} v2.0 + 128 v2.1 + v2.2 T=0.7/decoder audits)")
     print("=" * 108)
 
     # --- SECTION 1: SMILES STRING FRAGILITY (KEKULE + ATOM-ORDER NON-INVARIANCE + ZERO NAME FALLBACK) ---
@@ -233,6 +248,60 @@ def main():
         row = cutoff_curve[tk]
         print(f"    Token Cap <= {int(tk):4d}: Standard={row['pearson_all']:+.4f} | SignClamp(+GENE>=0,-GENE<=0)={row['pearson_all_monotone_clamp']:+.4f} | Top-200 DEG={row['pearson_top200']:+.4f}")
 
+    # --- SECTION 2b: v2.2 13-DECODER AUDIT, TRUE T=0.7 MULTI-CELL CELL-EVAL & EXTERNAL SCIPLEX-2 ---
+    print("\n[2b] v2.2 13-DECODER AUDIT, TRUE T=0.7 MULTI-CELL CELL-EVAL & EXTERNAL SCIPLEX-2")
+    d13 = db22["decoders_13_audit"]
+    sc_decs = [k for k in d13 if k != "l1000"]
+    sc_up_mean = round(sum(d13[k]["up_pct_neg"] for k in sc_decs) / len(sc_decs), 1)
+    sc_up_min = min(d13[k]["up_pct_neg"] for k in sc_decs)
+    sc_up_max = max(d13[k]["up_pct_neg"] for k in sc_decs)
+    print(f"  All 13 HF Decoders at own bn0 mean (Nu, Nd, x_base): 12/12 single-cell mean +GENE<0 = {sc_up_mean:.1f}% "
+          f"(range {sc_up_min:.1f}%-{sc_up_max:.1f}%: tisch {d13['tisch']['up_pct_neg']:.1f}%, "
+          f"sciplex {d13['sciplex']['up_pct_neg']:.1f}%, emeraldbay {d13['emeraldbay']['up_pct_neg']:.1f}%) "
+          f"vs bulk l1000 {d13['l1000']['up_pct_neg']:.1f}% / {d13['l1000']['dn_pct_pos']:.1f}%")
+    dec_info = db22["stage1_vs_stage2_deciles"]
+    d0, d9 = dec_info["deciles"][0], dec_info["deciles"][-1]
+    print(f"  Stage-1 wet-lab direction holds in decile 10 {d9['decile']} "
+          f"(True UP={d9['true_up']:+.4f} [{d9['pct_true_up_pos']:.1f}%>0] while Stage-2={d9['pred_up']:+.4f}; "
+          f"True DN={d9['true_dn']:+.4f} [{d9['pct_true_dn_neg']:.1f}%<0] while Stage-2={d9['pred_dn']:+.4f}); "
+          f"+/- overwrite collisions={dec_info['all_v2_natural_eos_collision_runs']}/{dec_info['all_v2_natural_eos_runs']} "
+          f"({100.0*dec_info['all_v2_natural_eos_collision_runs']/dec_info['all_v2_natural_eos_runs']:.1f}%)")
+
+    nor_u40 = db22["norman_t07_multicell"]["unseen_40_real_micro_pb"]
+    u40_cols = ["p_del", "r_res", "r2_y20", "r2_d100", "sp_lfc", "dmatch", "ov200", "roc", "pr", "edist50", "wass20"]
+    u40_sum = summarize_variants(nor_u40["metrics"], u40_cols)
+    print(f"\n  Norman 2019 Zero-Overlap Unseen (N={nor_u40['n_conditions']}, dist N={nor_u40['n_dist_conditions']}, M=4 cells @ T=0.7):")
+    for v in ["MS_Prior", "B0_README", "B1_SignClamp", "CV_SignClamp"]:
+        m = u40_sum[v]
+        print(f"    {v:14s} | PearsΔ={m['p_del']:.4f} r_res={m['r_res']:.4f} R2_y20={m['r2_y20']:.4f} "
+              f"SpLFC={m['sp_lfc']:.4f} PR={m['pr']:.4f} Edist50={m['edist50']:.4f} Wass20={m['wass20']:.4f}")
+
+    p16 = db22["norman_t07_multicell"]["paired_16_centroid_vs_real"]
+    p16_cols = ["p_del", "r_res", "r2_y20", "r2_d100", "pr", "edist50", "wass20"]
+    p16_cent_sum = summarize_variants(p16["centroid_readme"], p16_cols)
+    p16_real_sum = summarize_variants(p16["real_micro_pb_table_m3"], p16_cols)
+    print(f"\n  Iso-Compute Paired Ablation (N={p16['n_conditions']}, M=4 @ T=0.7): Collapsed Centroid+README vs Real k=3 Micro-PB+TableM3+AB/BA:")
+    c_b1, r_b1, r_cv = p16_cent_sum["B1_SignClamp"], p16_real_sum["B1_SignClamp"], p16_real_sum["CV_SignClamp"]
+    print(f"    Cent+README (SignClamp): PearsΔ={c_b1['p_del']:.4f} r_res={c_b1['r_res']:.4f} R2_y20={c_b1['r2_y20']:.4f} R2_d100={c_b1['r2_d100']:.4f} Edist50={c_b1['edist50']:.4f} Wass20={c_b1['wass20']:.4f}")
+    print(f"    RealPB+M3   (SignClamp): PearsΔ={r_b1['p_del']:.4f} r_res={r_b1['r_res']:.4f} R2_y20={r_b1['r2_y20']:.4f} R2_d100={r_b1['r2_d100']:.4f} Edist50={r_b1['edist50']:.4f} Wass20={r_b1['wass20']:.4f}")
+    print(f"    RealPB+M3+CV(SignClamp): PearsΔ={r_cv['p_del']:.4f} r_res={r_cv['r_res']:.4f} R2_y20={r_cv['r2_y20']:.4f} R2_d100={r_cv['r2_d100']:.4f} Edist50={r_cv['edist50']:.4f} Wass20={r_cv['wass20']:.4f}")
+
+    sp16 = db22["sciplex2_external_t07"]["all_16_real_micro_pb"]
+    sp16_cols = ["p_del", "r_res", "roc", "pr", "edist50", "wass20"]
+    sp16_sum = summarize_variants(sp16["metrics"], sp16_cols)
+    sp8 = db22["sciplex2_external_t07"]["paired_8_centroid_vs_real"]
+    sp8_cols = ["p_del", "roc", "pr", "edist50", "wass20"]
+    sp8_cent_sum = summarize_variants(sp8["centroid_readme"], sp8_cols)
+    sp8_real_sum = summarize_variants(sp8["real_micro_pb_table_m1"], sp8_cols)
+    print(f"\n  Zero-Leakage External SciPlex-2 (N={sp16['n_conditions']}, M=4 @ T=0.7):")
+    for v in ["MS_Prior", "B0_README", "B1_SignClamp", "CV_SignClamp"]:
+        m = sp16_sum[v]
+        print(f"    {v:14s} | PearsΔ={m['p_del']:.4f} r_res={m['r_res']:.4f} ROC={m['roc']:.4f} PR={m['pr']:.4f} Edist50={m['edist50']:.4f} Wass20={m['wass20']:.4f}")
+    print(f"  SciPlex-2 Paired (N=8, 10&50uM, B1_SignClamp): Cent+README ROC={sp8_cent_sum['B1_SignClamp']['roc']:.4f} Edist50={sp8_cent_sum['B1_SignClamp']['edist50']:.4f} "
+          f"vs Real+M1 ROC={sp8_real_sum['B1_SignClamp']['roc']:.4f} Edist50={sp8_real_sum['B1_SignClamp']['edist50']:.4f}")
+    hed = db22["step3_hederagenin_rdkit_audit"]
+    print(f"  Natural-Product Hederagenin Blinded RDKit (1536 tok): Null ROC={hed['null_abs_mean_delta_roc']:.4f} vs RDKit={hed['rocs_blinded_1536tok']['C1_RDKit']:.4f}")
+
     # --- SECTION 3: A549 SMALL-MOLECULE CONDITIONING & 29-CANDIDATE DECOY RANKING ---
     s1_by_cid = defaultdict(list)
     for r in runs.values():
@@ -320,8 +389,23 @@ def main():
     print(f"  Norman 2019 131 CRISPRa Pairs (8,192 tok): SingleOrder={nsym['single_order_all']:+.4f} | SymLogits={nsym['sym_logits_all']:+.4f} | PostHoc 0.5*(AB+BA)={nsym['posthoc_all']:+.4f}")
     print(f"  De-confounded Order Calibration (controlling for single-gene accuracy, L2, tokens): All-gene partial rho={nsym['partial_rho_all']:+.3f} (p={nsym['partial_p_all']:.3f}) | Top-200 partial rho={nsym['partial_rho_top200']:+.3f} (p={nsym['partial_p_top200']:.4f})")
 
+    v2_2_summary = {
+        "decoders_13_audit": d13,
+        "single_cell_12_mean_up_inv_pct": sc_up_mean,
+        "stage1_vs_stage2_deciles": dec_info,
+        "norman_t07_unseen40_summary": u40_sum,
+        "norman_t07_unseen40_wilcoxon_b1_vs_b0": nor_u40["wilcoxon_p_b1_signclamp_vs_b0_readme"],
+        "norman_t07_paired16_centroid_summary": p16_cent_sum,
+        "norman_t07_paired16_real_summary": p16_real_sum,
+        "norman_t07_paired16_wilcoxon_real_vs_cent_b1": p16["wilcoxon_p_real_vs_cent_b1"],
+        "sciplex2_t07_16_summary": sp16_sum,
+        "sciplex2_t07_paired8_centroid_summary": sp8_cent_sum,
+        "sciplex2_t07_paired8_real_summary": sp8_real_sum,
+        "step3_hederagenin_rdkit_audit": hed,
+    }
+
     out_summary = {
-        "version": "2.1",
+        "version": "2.2",
         "n_total_runs_8192tok": len(runs),
         "smiles_canonicalization_audit": sec1_smiles,
         "smiles_16x16_enumeration_and_name_audit": sec1b_16x16,
@@ -337,6 +421,7 @@ def main():
         },
         "eos_8192_and_tail_inversion": sec2_eos,
         "norman_8192_cutoff_curve": cutoff_curve,
+        "v2_2_t07_and_13decoder_audit": v2_2_summary,
         "a549_chemistry_conditioning": sec3_chem,
         "decoy_ranked_wetlab": sec4_decoy,
         "emeraldbay_20_regimens": eb_rows,
@@ -344,7 +429,7 @@ def main():
     }
     with open(SUMMARY_OUT, "w", encoding="utf-8") as f:
         json.dump(out_summary, f, indent=2)
-    print(f"\nWrote verified v2.1 machine-readable summary to: {SUMMARY_OUT}")
+    print(f"\nWrote verified v2.2 machine-readable summary to: {SUMMARY_OUT}")
 
 
 if __name__ == "__main__":

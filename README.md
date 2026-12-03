@@ -1,6 +1,6 @@
-# CellGemma Chemistry & Combinatorial Benchmark (v2.1 — 900 Verified Runs)
+# CellGemma Chemistry & Combinatorial Benchmark (v2.2)
 
-An open-source, zero-dependency-verifiable diagnostic & calibration evaluation of Google DeepMind's [`google/cellgemma-e4b`](https://huggingface.co/google/cellgemma-e4b) across **772 `bfloat16` GPU simulations** at **`max_new_tokens = 8,192`** (`NVIDIA RTX PRO 6000 Blackwell`) plus **128 Apple M6 `bfloat16` calibration runs**, auditing:
+An open-source, zero-dependency-verifiable diagnostic & calibration evaluation of Google DeepMind's [`google/cellgemma-e4b`](https://huggingface.co/google/cellgemma-e4b) across **772 `bfloat16` GPU simulations** at **`max_new_tokens = 8,192`** (`NVIDIA RTX PRO 6000 Blackwell`) plus **128 `v2.1` calibration runs** and **`v2.2` 13-decoder + multi-cell `T = 0.7` (`cell-eval` / external `SciPlex-2`) confirmation runs** (`Apple M6 bfloat16`), auditing:
 
 1. **SMILES String Non-Invariance (`RDKit Canonical Aromatic` vs. `Kekulé` vs. `Random-Atom-Order Aromatic` + `Name-Only`)** across `tahoe`, `sciplex`, `emeraldbay`, and a `16 × 16` FDA targeted oncology panel
 2. **Stage-2 `ExpressionDecoder` Sign Inversion (Normal EOS Outputs, Short Lists & `8,192`-Token Cap) and `N`-Sensitivity** against *Norman et al. (Science 2019)* Perturb-seq (`n = 131` CRISPRa pairs)
@@ -80,6 +80,20 @@ Enforcing directional sign clamping (`+GENE >= 0`, `-GENE <= 0`) on single-pass 
 | `4,096` tokens | `+0.4984` | `+0.5570` | `+0.6740` |
 | `8,192` tokens | `+0.5016` | **`+0.5560`** | **`+0.6766`** |
 
+#### `v2.2` Confirmation: All 13 Decoders, Multi-Cell `T = 0.7` `cell-eval` Protocol & External `SciPlex-2`
+
+1. **System-wide across all 13 official HF decoders (evaluated at each checkpoint's own `bn0.running_mean` `N_up, N_down, x_base`):** **`12 / 12` single-cell decoders** invert **`30.5%–78.5%`** of `+GENE` tokens (mean **`45.0%`**: `tisch 78.5%`, `sciplex 60.2%`, `emeraldbay 59.0%`, `vcc 45.0%`, `parse` tail `-1.3395 / +1.2001`), whereas only bulk **`l1000`** avoids tail inversion (`5.4% / 2.5%`). Across Stage-1 outputs on *Norman 2019* (`96` natural-EOS runs), empirical wet-lab mean residuals remain sign-consistent in **all 10 deciles** (decile 10 `[0.9–1.0)`: true `+GENE` mean `+0.0216` [`51.1% > 0`] vs. Stage-2 `-0.1052`; true `-GENE` mean `-0.0280` [`63.2% < 0`] vs. Stage-2 `+0.3389`)—showing the inversion arises from training the Stage-2 MLP on condition-level DEG signs sorted algebraically on noisy `k = 3..20` single-cell micro-pseudobulks. Additionally, `README.md`'s `reconstruct()` loop overwrites an already-emitted `+GENE` with a later `-GENE` in **`143 / 601` (`23.8%`)** of natural-EOS runs (`32 / 96` on *Norman*).
+2. **Confirmation under Google's multi-cell `T = 0.7, top_k = 64, top_p = 0.95` protocol (`Norman 2019`, `N = 40` zero-overlap unseen perturbations [`20 unseen_single + 20 combo_seen0`], `M = 4` real `k = 3` micro-pseudobulks/condition, `n_dist = 36`):** Sign-clamping (`B1_SignClamp`) significantly outperforms official `README` decoding (`B0_README`) across **all 11 mean, ranking, and single-cell distributional metrics** (two-sided paired Wilcoxon `p <= 9.19e-5`), with an exact baseline control-variate anchor (`CV_SignClamp`) further reducing distributional error:
+
+| Method (`M = 4` cells @ `T = 0.7`) | `Pearson Δ` | `r_res` | `DEG R² (k=20)` | `DE Spearman LFC` | `PR-AUC` | `Energy Dist (Top-50)` ↓ | `1-Wasserstein (Top-20)` ↓ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `MS_Prior` (`mean_delta_global` skip) | `0.5166` | `0.0000` | `0.5779` | `0.6794` | `0.3655` | `2.8959` | `0.5108` |
+| `B0_README` (official `reconstruct`) | `0.5430` | `0.2537` | `0.7493` | `0.6848` | `0.4153` | `2.0220` | `0.3882` |
+| `B1_SignClamp` (`+GENE >= 0, -GENE <= 0` + tie-break) | **`0.5822`** *(3.6e-12)* | **`0.3088`** *(2.7e-8)* | **`0.7574`** *(1.8e-7)* | **`0.7574`** *(9.1e-12)* | **`0.4353`** *(1.4e-9)* | `1.9835` *(9.2e-5)* | `0.3835` *(2.9e-7)* |
+| `CV_SignClamp` (+ exact pop. baseline anchor) | **`0.5882`** | **`0.3123`** | `0.7354` | **`0.7599`** | **`0.4391`** | **`1.7900`** | **`0.3719`** |
+
+3. **Iso-compute control manifold & prompt comparison (`N = 16` paired unseen *Norman* perturbations, `M = 4` @ `T = 0.7`) + zero-leakage external `SciPlex-2`:** Replacing collapsed population-mean inputs + stripped `README` prompts with real `k = 3` control micro-pseudobulks + Table M.3 `K562` context + `AB/BA` pair symmetrization (both Sign-Clamped) improves `Pearson Δ` (`0.5115` → `0.5621`, `CV = 0.5686`), `DEG R² (k=20)` (`0.5022` → `0.6533`, `p = 0.0042`), `DEG R² (k=100)` (`0.1187` → `0.3582`, `p = 0.0110`), `Energy Distance` (`3.0734` → `2.3409`, `p = 0.0040`), and `1-Wasserstein` (`0.4977` → `0.4328`, `p = 0.0040`). On held-out **`SciPlex-2`** (`A549`, `4 drugs × 4 doses = 16` conditions, absent from CellGemma training; `M = 4` @ `T = 0.7` with `decoders/sciplex`), CellGemma exceeds `MS_Prior` (`Pearson Δ: 0.0125 → 0.1128 / 0.1157`, `ROC-AUC: 0.5963 → 0.6411 / 0.6375`), and real `k = 10` micro-pseudobulks reduce `Energy Distance` on paired `10/50 μM` runs (`4.4170 → 4.0518`, `ROC: 0.6083 → 0.6362`), confirming real but modest zero-shot chemical generalization.
+
 ---
 
 ### 3. A549 Small-Molecule Conditioning & 29-Candidate Decoy-Ranked Wet-Lab Evaluation
@@ -89,7 +103,7 @@ Once SMILES strings are canonicalized with RDKit and evaluated at `8,192` tokens
 - **Name-blinding:** Replacing compound names with `Compound X1` / `Compound X2` while keeping canonical RDKit SMILES preserves transcriptional residuals (`res_cos = +0.782` and `+0.926`, matching within-seed reproducibility `0.686–0.850`).
 - **Wet-lab-inert controls & matched pairs:** Wet-lab-silent terpenes (`Beta-Elemene`, `alpha-Santonin`) cluster near vehicle `Dimethyl sulfoxide` (`res_cos = +0.673` and `+0.429`), while `+2 H` warhead-reduced pairs diverge below within-seed consistency (`res_cos = +0.409` to `+0.630`).
 - **Glycoside scaffold aliasing:** Saponin `alpha-Hederin` aligns more strongly with cardiac glycosides `Ouabain` (`+0.709`) and `Digoxin` (`+0.547`) than with its own triterpenoid aglycone `Hederagenin` (`+0.311`).
-- **Matched-cell recovery vs. cross-line decoy baseline:** On matched `A549` Hederagenin RNA-seq (`GSE186218`), RDKit-canonicalized `tahoe:Hederagenin` ranks **`#1 / 29`** (`r_deg = +0.198` vs. `DMSO +0.133` and `tahoe_mean_delta_global +0.130` at `#19/29`). On all four cross-cell-line `MCF-7` sesquiterpene lactone datasets (`ITCM_*`), `tahoe_mean_delta_global` ranks **`#1 / 29`**, showing why decoy ranking and `mean_delta_global` are required baselines alongside `DMSO`.
+- **Matched-cell recovery vs. cross-line decoy baseline:** On matched `A549` Hederagenin RNA-seq (`GSE186218`), RDKit-canonicalized `tahoe:Hederagenin` ranks **`#1 / 29`** (`r_deg = +0.198` vs. `DMSO +0.133` and `tahoe_mean_delta_global +0.130` at `#19/29`). On all four cross-cell-line `MCF-7` sesquiterpene lactone datasets (`ITCM_*`), `tahoe_mean_delta_global` ranks **`#1 / 29`**, showing why decoy ranking and `mean_delta_global` are required baselines alongside `DMSO`. Note: re-evaluating *blinded* SMILES (`Drug name:` omitted, `1,536` tokens) with RDKit canonical isomeric SMILES + Table M.1 metadata does not lift `Hederagenin` DEG prioritization above the static `|mean_delta|` null (`ROC = 0.6262` → `0.6299`), nor cross-line `MCF-7` natural products.
 
 ---
 
@@ -120,6 +134,7 @@ cellgemma-chemistry-bench/
 ├── results/
 │   ├── v2_772runs_8192tok.json.gz                         # All 772 raw Stage-1/Stage-2 outputs @ 8,192 tokens
 │   ├── v2_1_smiles_and_decoder_audit.json.gz              # v2.1 16x16 SMILES enumeration & decoder N-calibration archive
+│   ├── v2_2_t07_and_13decoder_audit.json.gz               # v2.2 13-decoder, T=0.7 multi-cell Norman & SciPlex-2 archive
 │   ├── a549_58runs_merged.json                            # v1.0 archival 58-run outputs (@ 2,048 tokens)
 │   └── benchmark_summary.json                             # Deterministic output of scripts/evaluate_benchmark.py
 └── scripts/
