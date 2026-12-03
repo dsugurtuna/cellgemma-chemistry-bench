@@ -25,6 +25,8 @@ To re-run the `8,192`-token GPU simulations from scratch on Colab / Blackwell / 
 
 ### 1. SMILES Character-String Fragility: Kekulé, Atom-Order Enumeration, and Zero `Drug name:` Fallback
 
+![CellGemma SMILES Character-String Fragility](figures/fig1_smiles_fragility.png)
+
 CellGemma was trained on **RDKit-canonicalized aromatic SMILES** (`Chem.MolToSmiles(mol, isomericSmiles=True, canonical=True)`), whereas **PubChem** and [`tahoebio/EmeraldBay`](https://huggingface.co/datasets/tahoebio/EmeraldBay)'s `drug_metadata.parquet` store **Kekulé SMILES**. Feeding Kekulé SMILES for the exact same molecule degrades predicted transcriptional residuals across **8/8 tested aromatic compounds** (`temperature = 0.7`, `3` seeds each, `max_new_tokens = 8,192`):
 
 | Condition (`decoder:drug`) | Within-Format Cosine (`RDKit`) | Within-Format Cosine (`Kekulé`) | Cross-Format Cosine (`RDKit` vs. `Kekulé`) | Similarity Drop |
@@ -53,6 +55,8 @@ CellGemma was trained on **RDKit-canonicalized aromatic SMILES** (`Chem.MolToSmi
 ---
 
 ### 2. Stage-2 `ExpressionDecoder` Sign Inversion (Normal EOS Runs & Short Outputs) + `8,192`-Token Runaway
+
+![Stage-2 ExpressionDecoder Sign Inversion and Norman 2019 Sign-Clamp Recovery](figures/fig2_decoder_sign_clamp.png)
 
 - **Sign inversion occurs in normal natural-EOS outputs, not only `8,192`-token runaways:** Using the official `README.md` `reconstruct()` implementation (`[is_up, rank, len(up), len(down)] + task_oh`, `{0.0, 1.0}` sign encoding verified against `bn0.running_mean[0] = 0.5379` in `norman` and `0.5680` in `tahoe`; note minor paper text discrepancy stating `±1` in Section M.1.3), across the **`601 / 772` runs that terminated naturally before `8,192` tokens**, **`50.8%` of `+GENE` tokens decode to negative deltas** and **`31.9%` of `-GENE` tokens decode to positive deltas**, placing **`24.1%` of total `|residual|` L1 mass in the inverted direction**.
 - **Short-sequence `N` sensitivity (`n = 48` Norman pairs @ `256` tokens, `N ≈ 64`):** Passing short list counts `(len(up), len(down)) ≈ 64` causes `decoders/norman` to invert `+GENE` from rank ~19 and `-GENE` from rank ~34 (**`58.7%` of emitted genes inverted**). Sign-clamping (`+GENE >= 0`, `-GENE <= 0`) raises pure residual correlation `r_res` from `+0.1736` to `+0.2451` and `Pearson Δ` (`r_all`) from `+0.5572` to `+0.5845`. Fixing `(N_up, N_down)` to `bn0.running_mean[2:4] = (454.1, 428.7)` further raises `r_res` to `+0.3317` (`p = 3.81e-12`), though it over-scales residual magnitude relative to `mean_delta_global` (`r_all = +0.5163`).
@@ -107,6 +111,9 @@ cellgemma-chemistry-bench/
 │   ├── compounds_manifest.json                            # PubChem CIDs, SMILES, and training-set notes
 │   ├── mean_deltas/                                       # Official tahoe & sciplex mean_delta_global vectors
 │   └── wetlab_benchmarks.json                             # 8 wet-lab differential expression benchmarks
+├── figures/
+│   ├── fig1_smiles_fragility.png                          # SMILES Kekulé & 16×16 atom-order retrieval audit
+│   └── fig2_decoder_sign_clamp.png                        # Stage-2 sign inversion & Norman 2019 clamp curve
 ├── notebooks/
 │   ├── CellGemma_v2_Definitive_8192_Bench.ipynb           # Full v2.0 772-run reproduction notebook (8,192 tok)
 │   └── CellGemma_A549_Chemistry_Bench.ipynb               # v1.0 58-run A549 chemistry notebook
@@ -116,7 +123,8 @@ cellgemma-chemistry-bench/
 │   ├── a549_58runs_merged.json                            # v1.0 archival 58-run outputs (@ 2,048 tokens)
 │   └── benchmark_summary.json                             # Deterministic output of scripts/evaluate_benchmark.py
 └── scripts/
-    └── evaluate_benchmark.py                              # Zero-dependency Python 3 stdlib evaluator (<1s)
+    ├── evaluate_benchmark.py                              # Zero-dependency Python 3 stdlib evaluator (<1s)
+    └── generate_figures.py                                # Reproduces both summary figures from benchmark_summary.json
 ```
 
 ## License
