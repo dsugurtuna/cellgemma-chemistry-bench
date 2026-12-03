@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Zero-dependency offline evaluator for CellGemma Chemistry & Combinatorial Benchmark v2.0.
+"""Zero-dependency offline evaluator for CellGemma Chemistry & Combinatorial Benchmark v2.1.
 
 Uses ONLY the Python 3 standard library (`gzip`, `json`, `math`, `os`, `collections`) so any
-researcher can reproduce every v2.0 table across all 772 GPU runs (8,192-token budget) in <2s:
+researcher can reproduce every v2.0 + v2.1 table across all 772 GPU runs (8,192-token budget)
+plus the 128-run v2.1 SMILES-enumeration & ExpressionDecoder calibration audit in <1s:
 
     python3 scripts/evaluate_benchmark.py
 """
@@ -15,6 +16,7 @@ from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 V2_GZ_PATH = os.path.join(ROOT, "results/v2_772runs_8192tok.json.gz")
+V2_1_GZ_PATH = os.path.join(ROOT, "results/v2_1_smiles_and_decoder_audit.json.gz")
 TAHOE_MD_PATH = os.path.join(ROOT, "data/mean_deltas/tahoe_mean_delta_global.json")
 SCIPLEX_MD_PATH = os.path.join(ROOT, "data/mean_deltas/sciplex_mean_delta_global.json")
 WETLAB_PATH = os.path.join(ROOT, "data/wetlab_benchmarks.json")
@@ -44,6 +46,56 @@ def pearson(xs: list, ys: list) -> float:
     return (num / (dx * dy)) if (dx > 0.0 and dy > 0.0) else 0.0
 
 
+def roc_auc_stdlib(labels: list, scores: list) -> float:
+    pairs = sorted(zip(scores, labels), key=lambda x: x[0])
+    n = len(pairs)
+    n_pos = sum(labels)
+    n_neg = n - n_pos
+    if n_pos == 0 or n_neg == 0:
+        return 0.0
+    ranks = [0.0] * n
+    i = 0
+    while i < n:
+        j = i
+        while j + 1 < n and pairs[j + 1][0] == pairs[i][0]:
+            j += 1
+        avg_rank = 0.5 * (i + 1 + j + 1)
+        for k in range(i, j + 1):
+            ranks[k] = avg_rank
+        i = j + 1
+    pos_rank_sum = sum(r for r, (_, y) in zip(ranks, pairs) if y == 1)
+    return (pos_rank_sum - n_pos * (n_pos + 1) / 2.0) / (n_pos * n_neg)
+
+
+def eval_16x16_maps(maps_a: list, maps_b: list) -> dict:
+    n = len(maps_a)
+    all_genes = sorted(set().union(*(m.keys() for m in maps_a), *(m.keys() for m in maps_b)))
+    raw_mat = [[cosine_map(maps_a[i], maps_b[j]) for j in range(n)] for i in range(n)]
+    same_cos = sum(raw_mat[i][i] for i in range(n)) / n
+    diff_cos = sum(raw_mat[i][j] for i in range(n) for j in range(n) if i != j) / (n * (n - 1))
+
+    # Mean-center per gene across the 16-drug panel + CSLS hubness-adjusted cosine
+    mean_a = {g: sum(m.get(g, 0.0) for m in maps_a) / n for g in all_genes}
+    mean_b = {g: sum(m.get(g, 0.0) for m in maps_b) / n for g in all_genes}
+    ca = [{g: m.get(g, 0.0) - mean_a[g] for g in all_genes} for m in maps_a]
+    cb = [{g: m.get(g, 0.0) - mean_b[g] for g in all_genes} for m in maps_b]
+    cmat = [[cosine_map(ca[i], cb[j]) for j in range(n)] for i in range(n)]
+    rmean = [sum(cmat[i]) / n for i in range(n)]
+    cmean = [sum(cmat[i][j] for i in range(n)) / n for j in range(n)]
+    smat = [[2.0 * cmat[i][j] - rmean[i] - cmean[j] for j in range(n)] for i in range(n)]
+
+    top1 = sum(1 for i in range(n) if max(range(n), key=lambda j: smat[i][j]) == i)
+    labels = [1 if i == j else 0 for i in range(n) for j in range(n)]
+    scores = [smat[i][j] for i in range(n) for j in range(n)]
+    auc = roc_auc_stdlib(labels, scores)
+    return {
+        "top1_of_16": top1,
+        "auroc": round(auc, 4),
+        "same_drug_cos": round(same_cos, 4),
+        "diff_drug_cos": round(diff_cos, 4),
+    }
+
+
 def run_res_map(run: dict) -> dict:
     return {g.upper(): float(v) for g, v, _ in (run["up_genes"] + run["down_genes"])}
 
@@ -51,17 +103,19 @@ def run_res_map(run: dict) -> dict:
 def main():
     with gzip.open(V2_GZ_PATH, "rt", encoding="utf-8") as f:
         db = json.load(f)
+    with gzip.open(V2_1_GZ_PATH, "rt", encoding="utf-8") as f:
+        db21 = json.load(f)
     runs = db["runs"]
     tah_md = {k.upper(): float(v) for k, v in json.load(open(TAHOE_MD_PATH, encoding="utf-8")).items()}
     sci_md = {k.upper(): float(v) for k, v in json.load(open(SCIPLEX_MD_PATH, encoding="utf-8")).items()}
     wetlab = json.load(open(WETLAB_PATH, encoding="utf-8"))
 
-    print("=" * 106)
-    print(f"CELLGEMMA BENCHMARK v2.0 — ZERO-DEPENDENCY VERIFICATION ({len(runs)} GPU runs, max_new_tokens=8192)")
-    print("=" * 106)
+    print("=" * 108)
+    print(f"CELLGEMMA BENCHMARK v2.1 — ZERO-DEPENDENCY VERIFICATION ({len(runs)} v2.0 runs + 128 v2.1 calibration runs)")
+    print("=" * 108)
 
-    # --- SECTION 1: RDKIT AROMATIC vs. PUBCHEM/EMERALDBAY KEKULE SMILES ---
-    print("\n[1] SMILES CANONICALIZATION SENSITIVITY: RDKit Aromatic vs. PubChem/EmeraldBay Kekule (8,192 tok, 3 seeds)")
+    # --- SECTION 1: SMILES STRING FRAGILITY (KEKULE + ATOM-ORDER NON-INVARIANCE + ZERO NAME FALLBACK) ---
+    print("\n[1] SMILES CANONICALIZATION & ATOM-ORDER SENSITIVITY (RDKit Aromatic vs. Kekule vs. Random-Atom-Order)")
     kekule_panel = [
         ("tahoe", "Panobinostat"),
         ("tahoe", "Menadione"),
@@ -95,10 +149,58 @@ def main():
         })
     mean_w = sum(w_all) / len(w_all)
     mean_c = sum(c_all) / len(c_all)
-    print(f"  -> Mean across 8/8 aromatic drugs: within={mean_w:+.3f} vs cross={mean_c:+.3f} (drop={mean_w - mean_c:+.3f}, 8/8 degraded, Wilcoxon p=0.0078)")
+    print(f"  -> Mean across 8/8 aromatic drugs: within={mean_w:+.3f} vs cross={mean_c:+.3f} (drop={mean_w - mean_c:+.3f}, Wilcoxon p=0.0078)")
 
-    # --- SECTION 2: 8,192-TOKEN EOS/EOT RUNAWAY & STAGE-2 TAIL SIGN INVERSIONS (docs#31) ---
-    print("\n[2] 8,192-TOKEN EOS/EOT TERMINATION & STAGE-2 TAIL SIGN INVERSIONS (google-gemma/docs#31)")
+    # v2.1: 16x16 FDA Oncology Panel (Named vs Blinded RDKit vs Kekule vs Random-Atom-Order Aromatic vs Name-Only)
+    c16 = {k: [x["disc_res"] for x in v] for k, v in db21["smiles_16x16_conditions"].items()}
+    sec1b_16x16 = {}
+    print("\n  [v2.1 16x16 FDA Oncology Panel — Atom-Order Non-Invariance & Drug-Name Fallback Test (128 tok, Discrete)]")
+    for label, ka, kb in [
+        ("Named (Name+RDKit) <-> Blinded RDKit SMILES", "named", "blind_rdkit"),
+        ("Named (Name+RDKit) <-> Name-Only (no SMILES)", "named", "name_only"),
+        ("Blinded RDKit <-> Blinded Kekule SMILES", "blind_rdkit", "blind_kekule"),
+        ("Blinded RDKit <-> Blinded Random-Atom-Order Aromatic", "blind_rdkit", "blind_random"),
+    ]:
+        st = eval_16x16_maps(c16[ka], c16[kb])
+        sec1b_16x16[f"{ka}_vs_{kb}"] = st
+        print(f"    {label:52s} | Top-1={st['top1_of_16']:2d}/16 | AUROC={st['auroc']:.3f} | same_cos={st['same_drug_cos']:+.3f} (diff={st['diff_drug_cos']:+.3f})")
+
+    # --- SECTION 2: STAGE-2 EXPRESSIONDECODER NORMAL-LENGTH SIGN INVERSION, N-SENSITIVITY & 8192 RUNAWAY ---
+    print("\n[2] STAGE-2 EXPRESSIONDECODER SIGN INVERSION (NORMAL EOS RUNS + SHORT SEQUENCES + 8,192 CAP)")
+    nat_runs = [r for r in runs.values() if not r.get("hit_max_tokens", False)]
+    up_tot_nat = sum(len(r["up_genes"]) for r in nat_runs)
+    up_neg_nat = sum(sum(1 for _, v, _ in r["up_genes"] if float(v) < 0.0) for r in nat_runs)
+    dn_tot_nat = sum(len(r["down_genes"]) for r in nat_runs)
+    dn_pos_nat = sum(sum(1 for _, v, _ in r["down_genes"] if float(v) > 0.0) for r in nat_runs)
+    l1_tot_nat = sum(sum(abs(float(v)) for _, v, _ in (r["up_genes"] + r["down_genes"])) for r in nat_runs)
+    l1_inv_nat = sum(
+        sum(abs(float(v)) for _, v, _ in r["up_genes"] if float(v) < 0.0)
+        + sum(abs(float(v)) for _, v, _ in r["down_genes"] if float(v) > 0.0)
+        for r in nat_runs
+    )
+    nat_sign_stats = {
+        "n_natural_eos_runs": len(nat_runs),
+        "pct_up_genes_negative": round(100.0 * up_neg_nat / up_tot_nat, 2),
+        "pct_down_genes_positive": round(100.0 * dn_pos_nat / dn_tot_nat, 2),
+        "pct_l1_residual_mass_inverted": round(100.0 * l1_inv_nat / l1_tot_nat, 2),
+    }
+    print(f"  Natural EOS/EOT runs ONLY (n={len(nat_runs)}/772, excluding 8,192 cap): "
+          f"+GENE<0 = {nat_sign_stats['pct_up_genes_negative']:.1f}% | "
+          f"-GENE>0 = {nat_sign_stats['pct_down_genes_positive']:.1f}% | "
+          f"Inverted |residual| mass = {nat_sign_stats['pct_l1_residual_mass_inverted']:.1f}%")
+
+    n48 = db21["norman_48_short_seq_n_calibration"]
+    p48 = n48["pairs"]
+    m_res_un = sum(x["r_res_rawN_unclamped"] for x in p48) / len(p48)
+    m_res_cl = sum(x["r_res_rawN_clamped"] for x in p48) / len(p48)
+    m_res_mu = sum(x["r_res_muN_clamped"] for x in p48) / len(p48)
+    m_all_un = sum(x["r_all_rawN_unclamped"] for x in p48) / len(p48)
+    m_all_cl = sum(x["r_all_rawN_clamped"] for x in p48) / len(p48)
+    m_all_mu = sum(x["r_all_muN_clamped"] for x in p48) / len(p48)
+    print(f"  Short 256-tok Norman outputs (n=48 pairs, N~64): {n48['short_seq_256tok_pct_inverted']:.1f}% of emitted genes invert sign under raw N;")
+    print(f"    r_res: rawN_unclamped={m_res_un:+.4f} -> rawN_clamped={m_res_cl:+.4f} -> canonical_muN_clamped={m_res_mu:+.4f}")
+    print(f"    r_all: rawN_unclamped={m_all_un:+.4f} -> rawN_clamped={m_all_cl:+.4f} (canonical_muN_clamped={m_all_mu:+.4f} over-scales residual vs mean_delta)")
+
     sec2_eos = {}
     for suite_k, label in [
         ("S1_chem_v2", "Tahoe/SciPlex Single-Drug Screen (T=0.7)"),
@@ -110,12 +212,9 @@ def main():
         capped = [r for r in sr if r.get("hit_max_tokens")]
         toks = sorted(r["n_tokens_gen"] for r in sr)
         med = toks[len(toks) // 2]
-        inv_up_fracs, inv_dn_fracs, max_dn_flip = [], [], 0.0
+        max_dn_flip = 0.0
         for r in capped:
-            if r["up_genes"]:
-                inv_up_fracs.append(sum(1 for _, v, _ in r["up_genes"] if v < 0.0) / len(r["up_genes"]))
             if r["down_genes"]:
-                inv_dn_fracs.append(sum(1 for _, v, _ in r["down_genes"] if v > 0.0) / len(r["down_genes"]))
                 max_dn_flip = max([max_dn_flip] + [float(v) for _, v, _ in r["down_genes"]])
         pct = 100.0 * len(capped) / len(sr)
         print(f"  {label:52s} | capped@8192={len(capped):3d}/{len(sr):3d} ({pct:5.1f}%) | med_tok={med:4d} | max(-GENE flip)={max_dn_flip:+.3f}")
@@ -222,9 +321,20 @@ def main():
     print(f"  De-confounded Order Calibration (controlling for single-gene accuracy, L2, tokens): All-gene partial rho={nsym['partial_rho_all']:+.3f} (p={nsym['partial_p_all']:.3f}) | Top-200 partial rho={nsym['partial_rho_top200']:+.3f} (p={nsym['partial_p_top200']:.4f})")
 
     out_summary = {
-        "version": "2.0",
+        "version": "2.1",
         "n_total_runs_8192tok": len(runs),
         "smiles_canonicalization_audit": sec1_smiles,
+        "smiles_16x16_enumeration_and_name_audit": sec1b_16x16,
+        "natural_eos_decoder_sign_inversion": nat_sign_stats,
+        "short_seq_n_calibration_48pairs": {
+            "pct_genes_inverted_rawN": n48["short_seq_256tok_pct_inverted"],
+            "r_res_rawN_unclamped": round(m_res_un, 4),
+            "r_res_rawN_clamped": round(m_res_cl, 4),
+            "r_res_muN_clamped": round(m_res_mu, 4),
+            "r_all_rawN_unclamped": round(m_all_un, 4),
+            "r_all_rawN_clamped": round(m_all_cl, 4),
+            "r_all_muN_clamped": round(m_all_mu, 4),
+        },
         "eos_8192_and_tail_inversion": sec2_eos,
         "norman_8192_cutoff_curve": cutoff_curve,
         "a549_chemistry_conditioning": sec3_chem,
@@ -234,7 +344,7 @@ def main():
     }
     with open(SUMMARY_OUT, "w", encoding="utf-8") as f:
         json.dump(out_summary, f, indent=2)
-    print(f"\nWrote verified v2.0 machine-readable summary to: {SUMMARY_OUT}")
+    print(f"\nWrote verified v2.1 machine-readable summary to: {SUMMARY_OUT}")
 
 
 if __name__ == "__main__":

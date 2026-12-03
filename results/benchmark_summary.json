@@ -1,5 +1,5 @@
 {
-  "version": "2.0",
+  "version": "2.1",
   "n_total_runs_8192tok": 772,
   "smiles_canonicalization_audit": [
     {
@@ -59,6 +59,47 @@
       "degradation": 0.0458
     }
   ],
+  "smiles_16x16_enumeration_and_name_audit": {
+    "named_vs_blind_rdkit": {
+      "top1_of_16": 16,
+      "auroc": 1.0,
+      "same_drug_cos": 0.9375,
+      "diff_drug_cos": 0.1177
+    },
+    "named_vs_name_only": {
+      "top1_of_16": 0,
+      "auroc": 0.5557,
+      "same_drug_cos": 0.1941,
+      "diff_drug_cos": 0.1957
+    },
+    "blind_rdkit_vs_blind_kekule": {
+      "top1_of_16": 7,
+      "auroc": 0.7612,
+      "same_drug_cos": 0.3636,
+      "diff_drug_cos": 0.1644
+    },
+    "blind_rdkit_vs_blind_random": {
+      "top1_of_16": 3,
+      "auroc": 0.5622,
+      "same_drug_cos": 0.2144,
+      "diff_drug_cos": 0.1716
+    }
+  },
+  "natural_eos_decoder_sign_inversion": {
+    "n_natural_eos_runs": 601,
+    "pct_up_genes_negative": 50.84,
+    "pct_down_genes_positive": 31.94,
+    "pct_l1_residual_mass_inverted": 24.09
+  },
+  "short_seq_n_calibration_48pairs": {
+    "pct_genes_inverted_rawN": 58.72,
+    "r_res_rawN_unclamped": 0.1736,
+    "r_res_rawN_clamped": 0.2451,
+    "r_res_muN_clamped": 0.3317,
+    "r_all_rawN_unclamped": 0.5572,
+    "r_all_rawN_clamped": 0.5845,
+    "r_all_muN_clamped": 0.5163
+  },
   "eos_8192_and_tail_inversion": {
     "S1_chem_v2": {
       "label": "Tahoe/SciPlex Single-Drug Screen (T=0.7)",
